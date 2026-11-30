@@ -1,6 +1,6 @@
 {
-  "generated_at_ist": "2026-11-29 20:13 IST",
-  "generated_at_epoch": 1795963419,
+  "generated_at_ist": "2026-11-30 19:54 IST",
+  "generated_at_epoch": 1796048687,
   "top_loot_summary": [
     {
       "asin": "B091CR2FXY",
@@ -53,19 +53,6 @@
       "affiliate_url": "https://www.amazon.in/dp/B083W7V3YB?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
       "deal_url": "https://bharatbazaro.com/deal/B083W7V3YB.html",
       "coupon_text": null
-    },
-    {
-      "asin": "B08HN6PCDJ",
-      "title": "Philips Digital Air Fryer HD9252/90 (4.1 Litre, 1400W Rapid Air Technology)",
-      "effective_price": 6999,
-      "mrp": 11995,
-      "discount_pct": 42,
-      "savings_inr": 4996,
-      "brand": "Philips",
-      "category": "Home & Kitchen",
-      "affiliate_url": "https://www.amazon.in/dp/B08HN6PCDJ?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B08HN6PCDJ.html",
-      "coupon_text": null
     }
   ],
   "best_coupon_deal": null,
@@ -110,15 +97,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1795963403,
-    "last_verified_at_epoch": 1795963403,
-    "last_verified_at_ist": "2026-11-29 20:13 IST",
+    "posted_at_epoch": 1796048656,
+    "last_verified_at_epoch": 1796048656,
+    "last_verified_at_ist": "2026-11-30 19:54 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1795963403,
-    "updated_at_ist": "2026-11-29 20:13 IST"
+    "updated_at": 1796048656,
+    "updated_at_ist": "2026-11-30 19:54 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0BBWH1R8H",
@@ -161,15 +148,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1795963403,
-    "last_verified_at_epoch": 1795963403,
-    "last_verified_at_ist": "2026-11-29 20:13 IST",
+    "posted_at_epoch": 1796048656,
+    "last_verified_at_epoch": 1796048656,
+    "last_verified_at_ist": "2026-11-30 19:54 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1795963403,
-    "updated_at_ist": "2026-11-29 20:13 IST"
+    "updated_at": 1796048656,
+    "updated_at_ist": "2026-11-30 19:54 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -209,9 +196,9 @@
     }
   },
   "market_stats": {
-    "total_deals": 162,
-    "loot_count": 2,
-    "max_discount_pct": 89,
-    "total_savings_inr": 578689
+    "total_deals": 164,
+    "loot_count": 0,
+    "max_discount_pct": 83,
+    "total_savings_inr": 614004
   }
 }
