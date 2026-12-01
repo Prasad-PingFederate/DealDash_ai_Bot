@@ -1,13 +1,13 @@
 {
-  "timestamp_ist": "2026-11-30 18:12:46 IST",
-  "timestamp_epoch": 1796042566,
+  "timestamp_ist": "2026-12-02 01:42:04 IST",
+  "timestamp_epoch": 1796155924,
   "overall_status": "DEGRADED",
   "checks": [
     {
       "name": "Gemini API",
       "status": "failed",
       "model": "gemini-2.5-flash",
-      "latency_ms": 124,
+      "latency_ms": 119,
       "detail": "HTTP 404: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer available to new users. "
     },
     {
@@ -21,7 +21,7 @@
       "name": "OpenRouter Fallback",
       "status": "failed",
       "model": "google/gemma-4-26b-a4b-it:free",
-      "latency_ms": 248,
+      "latency_ms": 297,
       "detail": "All candidate models in fallback chain failed"
     },
     {
@@ -35,7 +35,7 @@
       "name": "Deal Discovery Feeds",
       "status": "warning",
       "candidate_count": 0,
-      "latency_ms": 489,
+      "latency_ms": 522,
       "detail": "Feeds reachable but 0 candidates qualified discount filter"
     },
     {
@@ -43,7 +43,7 @@
       "status": "warning",
       "stock_status": "unknown",
       "live_price": "N/A",
-      "latency_ms": 197,
+      "latency_ms": 146,
       "detail": "Status: unknown, Price: \u20b9N/A"
     },
     {
@@ -51,22 +51,22 @@
       "status": "ok",
       "active_deals": 196,
       "integrity": "ok",
-      "latency_ms": 7,
+      "latency_ms": 5,
       "detail": "PRAGMA: ok, Active Deals: 196"
     },
     {
       "name": "BharatBazaro Live",
       "status": "ok",
-      "live_deals": 234,
-      "feed_age_min": 22,
-      "latency_ms": 119,
-      "detail": "234 live deals online (synced 22m ago)"
+      "live_deals": 190,
+      "feed_age_min": 745,
+      "latency_ms": 101,
+      "detail": "190 live deals online (synced 745m ago)"
     },
     {
       "name": "Telegram Bot API",
       "status": "ok",
       "bot_username": "DealDash_ai_Bot",
-      "latency_ms": 311,
+      "latency_ms": 502,
       "detail": "@DealDash_ai_Bot -> Flash Deals 24/7"
     }
   ]
