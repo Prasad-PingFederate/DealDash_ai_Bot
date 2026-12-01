@@ -1,6 +1,6 @@
 {
-  "generated_at_ist": "2026-12-01 10:31 IST",
-  "generated_at_epoch": 1796101290,
+  "generated_at_ist": "2026-12-01 11:37 IST",
+  "generated_at_epoch": 1796105238,
   "top_loot_summary": [
     {
       "asin": "B083W7V3YB",
@@ -110,39 +110,39 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796101260,
-    "last_verified_at_epoch": 1796101260,
-    "last_verified_at_ist": "2026-12-01 10:31 IST",
+    "posted_at_epoch": 1796105163,
+    "last_verified_at_epoch": 1796105163,
+    "last_verified_at_ist": "2026-12-01 11:36 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796101260,
-    "updated_at_ist": "2026-12-01 10:31 IST"
+    "updated_at": 1796105163,
+    "updated_at_ist": "2026-12-01 11:36 IST"
   },
   "best_tier1_deal": {
-    "id": "amazon:B09B8W5FW7",
-    "asin": "B09B8W5FW7",
-    "title": "Amazon Echo Dot 5th Gen with Clock and Smart Speaker with Alexa (Blue)",
-    "brand": "Amazon",
+    "id": "amazon:B0BBWH1R8H",
+    "asin": "B0BBWH1R8H",
+    "title": "Kingston NV2 1TB M.2 2280 NVMe Internal SSD (PCIe 4.0 Gen 4x4)",
+    "brand": "Kingston",
     "brand_tier": "tier1",
-    "category": "Audio & Headphones",
-    "image_url": "https://m.media-amazon.com/images/P/B09B8W5FW7.jpg",
-    "affiliate_url": "https://www.amazon.in/dp/B09B8W5FW7?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-    "mrp": 5499,
-    "list_price": 4449,
-    "effective_price": 4449,
+    "category": "Laptops & Computing",
+    "image_url": "https://m.media-amazon.com/images/P/B0BBWH1R8H.jpg",
+    "affiliate_url": "https://www.amazon.in/dp/B0BBWH1R8H?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+    "mrp": 10500,
+    "list_price": 5499,
+    "effective_price": 5499,
     "coupon_discount": null,
     "coupon_text": null,
     "promo_code": null,
     "bank_offer": null,
-    "discount_pct": 19,
-    "effective_discount_pct": 19,
-    "savings_inr": 1050,
+    "discount_pct": 48,
+    "effective_discount_pct": 48,
+    "savings_inr": 5001,
     "rating": 4.4,
-    "review_count": 28000,
+    "review_count": 18200,
     "score": 75,
-    "buy_confidence": 95,
+    "buy_confidence": 99,
     "price_context": "normal",
     "historical_min": null,
     "historical_avg": null,
@@ -156,35 +156,35 @@
     "extra_offers": [],
     "claim_steps": [
       "🛒 Click 'Grab Deal' to open the official Amazon India product page.",
-      "🎉 Complete checkout at the effective deal price of ₹4,449!"
+      "🎉 Complete checkout at the effective deal price of ₹5,499!"
     ],
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796101261,
-    "last_verified_at_epoch": 1796101261,
-    "last_verified_at_ist": "2026-12-01 10:31 IST",
+    "posted_at_epoch": 1796105163,
+    "last_verified_at_epoch": 1796105163,
+    "last_verified_at_ist": "2026-12-01 11:36 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796101261,
-    "updated_at_ist": "2026-12-01 10:31 IST"
+    "updated_at": 1796105163,
+    "updated_at_ist": "2026-12-01 11:36 IST"
   },
   "category_highlights": {
     "mobiles": {
-      "asin": "B0BZV8RF79",
-      "title": "OnePlus Nord Buds 2r True Wireless in Ear Earbuds with Mic, 38H Playtime, 12.4mm Drivers",
-      "effective_price": 1799,
-      "discount_pct": 22,
-      "deal_url": "https://bharatbazaro.com/deal/B0BZV8RF79.html"
+      "asin": "B0CHX1W1XY",
+      "title": "Apple iPhone 15 (128 GB) - Black",
+      "effective_price": 57999,
+      "discount_pct": 27,
+      "deal_url": "https://bharatbazaro.com/deal/B0CHX1W1XY.html"
     },
     "electronics": {
-      "asin": "B09B8W5FW7",
-      "title": "Amazon Echo Dot 5th Gen with Clock and Smart Speaker with Alexa (Blue)",
-      "effective_price": 4449,
-      "discount_pct": 19,
-      "deal_url": "https://bharatbazaro.com/deal/B09B8W5FW7.html"
+      "asin": "B0BBWH1R8H",
+      "title": "Kingston NV2 1TB M.2 2280 NVMe Internal SSD (PCIe 4.0 Gen 4x4)",
+      "effective_price": 5499,
+      "discount_pct": 48,
+      "deal_url": "https://bharatbazaro.com/deal/B0BBWH1R8H.html"
     },
     "home": {
       "asin": "B07XLML2YS",
@@ -194,18 +194,18 @@
       "deal_url": "https://bharatbazaro.com/deal/B07XLML2YS.html"
     },
     "fashion": {
-      "asin": "B0BBWH1R8J",
-      "title": "Casio Vintage Digital Dial Unisex Watch A158WA-1DF with Stainless Steel Band",
-      "effective_price": 1695,
-      "discount_pct": 23,
-      "deal_url": "https://bharatbazaro.com/deal/B0BBWH1R8J.html"
+      "asin": "B000LAKYW8",
+      "title": "Casio Vintage Digital Unisex Watch A168WA-1DF with Illuminator",
+      "effective_price": 1995,
+      "discount_pct": 26,
+      "deal_url": "https://bharatbazaro.com/deal/B000LAKYW8.html"
     },
     "grocery": {
-      "asin": "B07289Y93W",
-      "title": "Ariel Matic Top Load Liquid Detergent 2 Litre Refill Pouch",
-      "effective_price": 449,
-      "discount_pct": 31,
-      "deal_url": "https://bharatbazaro.com/deal/B07289Y93W.html"
+      "asin": "B078V5T429",
+      "title": "Plum Green Tea Pore Cleansing Face Wash with Glycolic Acid, 100ml (Pack of 2)",
+      "effective_price": 349,
+      "discount_pct": 49,
+      "deal_url": "https://bharatbazaro.com/deal/B078V5T429.html"
     }
   },
   "market_stats": {
