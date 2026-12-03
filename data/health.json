@@ -1,13 +1,13 @@
 {
-  "timestamp_ist": "2026-12-02 01:42:04 IST",
-  "timestamp_epoch": 1796155924,
+  "timestamp_ist": "2026-12-03 06:52:31 IST",
+  "timestamp_epoch": 1796260951,
   "overall_status": "DEGRADED",
   "checks": [
     {
       "name": "Gemini API",
       "status": "failed",
       "model": "gemini-2.5-flash",
-      "latency_ms": 119,
+      "latency_ms": 169,
       "detail": "HTTP 404: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer available to new users. "
     },
     {
@@ -21,7 +21,7 @@
       "name": "OpenRouter Fallback",
       "status": "failed",
       "model": "google/gemma-4-26b-a4b-it:free",
-      "latency_ms": 297,
+      "latency_ms": 391,
       "detail": "All candidate models in fallback chain failed"
     },
     {
@@ -35,16 +35,16 @@
       "name": "Deal Discovery Feeds",
       "status": "warning",
       "candidate_count": 0,
-      "latency_ms": 522,
+      "latency_ms": 684,
       "detail": "Feeds reachable but 0 candidates qualified discount filter"
     },
     {
       "name": "Amazon.in Scraper",
       "status": "warning",
       "stock_status": "unknown",
-      "live_price": "N/A",
-      "latency_ms": 146,
-      "detail": "Status: unknown, Price: \u20b9N/A"
+      "live_price": "\u20b95,190",
+      "latency_ms": 1472,
+      "detail": "Status: unknown, Price: \u20b95190"
     },
     {
       "name": "SQLite Integrity",
@@ -58,15 +58,15 @@
       "name": "BharatBazaro Live",
       "status": "ok",
       "live_deals": 190,
-      "feed_age_min": 745,
-      "latency_ms": 101,
-      "detail": "190 live deals online (synced 745m ago)"
+      "feed_age_min": 838,
+      "latency_ms": 227,
+      "detail": "190 live deals online (synced 838m ago)"
     },
     {
       "name": "Telegram Bot API",
       "status": "ok",
       "bot_username": "DealDash_ai_Bot",
-      "latency_ms": 502,
+      "latency_ms": 396,
       "detail": "@DealDash_ai_Bot -> Flash Deals 24/7"
     }
   ]
