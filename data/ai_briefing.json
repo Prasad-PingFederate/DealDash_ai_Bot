@@ -1,7 +1,20 @@
 {
-  "generated_at_ist": "2026-12-04 11:23 IST",
-  "generated_at_epoch": 1796363606,
+  "generated_at_ist": "2026-12-04 12:28 IST",
+  "generated_at_epoch": 1796367497,
   "top_loot_summary": [
+    {
+      "asin": "B0BBWH1R8H",
+      "title": "Kingston NV2 1TB M.2 2280 NVMe Internal SSD (PCIe 4.0 Gen 4x4)",
+      "effective_price": 5499,
+      "mrp": 10500,
+      "discount_pct": 48,
+      "savings_inr": 5001,
+      "brand": "Kingston",
+      "category": "Laptops & Computing",
+      "affiliate_url": "https://www.amazon.in/dp/B0BBWH1R8H?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B0BBWH1R8H.html",
+      "coupon_text": null
+    },
     {
       "asin": "B083W7V3YB",
       "title": "Sennheiser HD 450SE Bluetooth 5.0 Wireless Over Ear Headphones with ANC",
@@ -97,39 +110,39 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796363589,
-    "last_verified_at_epoch": 1796363589,
-    "last_verified_at_ist": "2026-12-04 11:23 IST",
+    "posted_at_epoch": 1796367479,
+    "last_verified_at_epoch": 1796367479,
+    "last_verified_at_ist": "2026-12-04 12:27 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796363589,
-    "updated_at_ist": "2026-12-04 11:23 IST"
+    "updated_at": 1796367479,
+    "updated_at_ist": "2026-12-04 12:27 IST"
   },
   "best_tier1_deal": {
-    "id": "amazon:B0BBWH1R8H",
-    "asin": "B0BBWH1R8H",
-    "title": "Kingston NV2 1TB M.2 2280 NVMe Internal SSD (PCIe 4.0 Gen 4x4)",
-    "brand": "Kingston",
+    "id": "amazon:B0CHX1W1XY",
+    "asin": "B0CHX1W1XY",
+    "title": "Apple iPhone 15 (128 GB) - Black",
+    "brand": "Apple",
     "brand_tier": "tier1",
-    "category": "Laptops & Computing",
-    "image_url": "https://m.media-amazon.com/images/P/B0BBWH1R8H.jpg",
-    "affiliate_url": "https://www.amazon.in/dp/B0BBWH1R8H?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-    "mrp": 10500,
-    "list_price": 5499,
-    "effective_price": 5499,
+    "category": "Mobiles & Accessories",
+    "image_url": "https://m.media-amazon.com/images/I/31KxpX7Xk7L.jpg",
+    "affiliate_url": "https://www.amazon.in/dp/B0CHX1W1XY?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+    "mrp": 79900,
+    "list_price": 57999,
+    "effective_price": 57999,
     "coupon_discount": null,
     "coupon_text": null,
     "promo_code": null,
-    "bank_offer": null,
-    "discount_pct": 48,
-    "effective_discount_pct": 48,
-    "savings_inr": 5001,
-    "rating": 4.4,
-    "review_count": 18200,
+    "bank_offer": "Instant ₹4,000 Discount with SBI Credit Card",
+    "discount_pct": 27,
+    "effective_discount_pct": 27,
+    "savings_inr": 21901,
+    "rating": 4.6,
+    "review_count": 9480,
     "score": 75,
-    "buy_confidence": 99,
+    "buy_confidence": 95,
     "price_context": "normal",
     "historical_min": null,
     "historical_avg": null,
@@ -143,20 +156,21 @@
     "extra_offers": [],
     "claim_steps": [
       "🛒 Click 'Grab Deal' to open the official Amazon India product page.",
-      "🎉 Complete checkout at the effective deal price of ₹5,499!"
+      "💳 Select eligible card/payment for instant bank discount: Instant ₹4,000 Discount with SBI Credit Card.",
+      "🎉 Complete checkout at the effective deal price of ₹57,999!"
     ],
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796363589,
-    "last_verified_at_epoch": 1796363589,
-    "last_verified_at_ist": "2026-12-04 11:23 IST",
+    "posted_at_epoch": 1796367479,
+    "last_verified_at_epoch": 1796367479,
+    "last_verified_at_ist": "2026-12-04 12:27 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796363589,
-    "updated_at_ist": "2026-12-04 11:23 IST"
+    "updated_at": 1796367479,
+    "updated_at_ist": "2026-12-04 12:27 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -167,11 +181,11 @@
       "deal_url": "https://bharatbazaro.com/deal/B0CHX1W1XY.html"
     },
     "electronics": {
-      "asin": "B0BBWH1R8H",
-      "title": "Kingston NV2 1TB M.2 2280 NVMe Internal SSD (PCIe 4.0 Gen 4x4)",
-      "effective_price": 5499,
-      "discount_pct": 48,
-      "deal_url": "https://bharatbazaro.com/deal/B0BBWH1R8H.html"
+      "asin": "B07YYK13LF",
+      "title": "SanDisk 128GB Ultra Dual Drive Luxe USB Type-C Flash Drive (All-Metal)",
+      "effective_price": 1199,
+      "discount_pct": 54,
+      "deal_url": "https://bharatbazaro.com/deal/B07YYK13LF.html"
     },
     "home": {
       "asin": "B07XLML2YS",
@@ -188,16 +202,16 @@
       "deal_url": "https://bharatbazaro.com/deal/B000LAKYW8.html"
     },
     "grocery": {
-      "asin": "B07V2QJ412",
-      "title": "Cetaphil Gentle Skin Cleanser 500ml for Sensitive Skin with Niacinamide",
-      "effective_price": 549,
-      "discount_pct": 23,
-      "deal_url": "https://bharatbazaro.com/deal/B07V2QJ412.html"
+      "asin": "B078V5T429",
+      "title": "Plum Green Tea Pore Cleansing Face Wash with Glycolic Acid, 100ml (Pack of 2)",
+      "effective_price": 349,
+      "discount_pct": 49,
+      "deal_url": "https://bharatbazaro.com/deal/B078V5T429.html"
     }
   },
   "market_stats": {
     "total_deals": 163,
-    "loot_count": 1,
+    "loot_count": 2,
     "max_discount_pct": 89,
     "total_savings_inr": 627583
   }
