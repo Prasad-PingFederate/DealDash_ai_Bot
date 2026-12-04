@@ -1,7 +1,20 @@
 {
-  "generated_at_ist": "2026-12-04 12:28 IST",
-  "generated_at_epoch": 1796367497,
+  "generated_at_ist": "2026-12-04 19:36 IST",
+  "generated_at_epoch": 1796393216,
   "top_loot_summary": [
+    {
+      "asin": "B008A2796G",
+      "title": "Fossil Grant Chronograph Dark Brown Leather Strap Mens Watch",
+      "effective_price": 6995,
+      "mrp": 13995,
+      "discount_pct": 50,
+      "savings_inr": 7000,
+      "brand": "Fossil",
+      "category": "Fashion & Footwear",
+      "affiliate_url": "https://www.amazon.in/dp/B008A2796G?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B008A2796G.html",
+      "coupon_text": null
+    },
     {
       "asin": "B0BBWH1R8H",
       "title": "Kingston NV2 1TB M.2 2280 NVMe Internal SSD (PCIe 4.0 Gen 4x4)",
@@ -53,45 +66,32 @@
       "affiliate_url": "https://www.amazon.in/dp/B0B25L78CD?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
       "deal_url": "https://bharatbazaro.com/deal/B0B25L78CD.html",
       "coupon_text": null
-    },
-    {
-      "asin": "B091CR2FXY",
-      "title": "AGARO Regency Air Fryer 12L 1800W with 9 Preset Menus & Rotisserie",
-      "effective_price": 7499,
-      "mrp": 15999,
-      "discount_pct": 53,
-      "savings_inr": 8500,
-      "brand": "Agaro",
-      "category": "Home & Kitchen",
-      "affiliate_url": "https://www.amazon.in/dp/B091CR2FXY?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B091CR2FXY.html",
-      "coupon_text": null
     }
   ],
   "best_coupon_deal": null,
   "best_under_299": {
-    "id": "amazon:B008T1V3KC",
-    "asin": "B008T1V3KC",
-    "title": "Nivea Soft Light Moisturizer Cream with Vitamin E & Jojoba Oil 300ml",
-    "brand": "Nivea",
+    "id": "amazon:B07YYK13LG",
+    "asin": "B07YYK13LG",
+    "title": "Presto! Oxo-Biodegradable Garbage Bags Medium 30 Bags/Roll (Pack of 6, Total 180 Bags)",
+    "brand": null,
     "brand_tier": "tier1",
     "category": "Personal Care & Grocery",
-    "image_url": "https://m.media-amazon.com/images/P/B008T1V3KC.jpg",
-    "affiliate_url": "https://www.amazon.in/dp/B008T1V3KC?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-    "mrp": 499,
+    "image_url": "https://m.media-amazon.com/images/P/B07YYK13LG.jpg",
+    "affiliate_url": "https://www.amazon.in/dp/B07YYK13LG?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+    "mrp": 550,
     "list_price": 299,
     "effective_price": 299,
     "coupon_discount": null,
     "coupon_text": null,
     "promo_code": null,
     "bank_offer": null,
-    "discount_pct": 40,
-    "effective_discount_pct": 40,
-    "savings_inr": 200,
-    "rating": 4.5,
-    "review_count": 89000,
+    "discount_pct": 46,
+    "effective_discount_pct": 46,
+    "savings_inr": 251,
+    "rating": 4.3,
+    "review_count": 64000,
     "score": 75,
-    "buy_confidence": 95,
+    "buy_confidence": 99,
     "price_context": "normal",
     "historical_min": null,
     "historical_avg": null,
@@ -110,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796367479,
-    "last_verified_at_epoch": 1796367479,
-    "last_verified_at_ist": "2026-12-04 12:27 IST",
+    "posted_at_epoch": 1796393168,
+    "last_verified_at_epoch": 1796393168,
+    "last_verified_at_ist": "2026-12-04 19:36 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796367479,
-    "updated_at_ist": "2026-12-04 12:27 IST"
+    "updated_at": 1796393168,
+    "updated_at_ist": "2026-12-04 19:36 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -162,15 +162,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796367479,
-    "last_verified_at_epoch": 1796367479,
-    "last_verified_at_ist": "2026-12-04 12:27 IST",
+    "posted_at_epoch": 1796393168,
+    "last_verified_at_epoch": 1796393168,
+    "last_verified_at_ist": "2026-12-04 19:36 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796367479,
-    "updated_at_ist": "2026-12-04 12:27 IST"
+    "updated_at": 1796393168,
+    "updated_at_ist": "2026-12-04 19:36 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -202,16 +202,16 @@
       "deal_url": "https://bharatbazaro.com/deal/B000LAKYW8.html"
     },
     "grocery": {
-      "asin": "B078V5T429",
-      "title": "Plum Green Tea Pore Cleansing Face Wash with Glycolic Acid, 100ml (Pack of 2)",
-      "effective_price": 349,
-      "discount_pct": 49,
-      "deal_url": "https://bharatbazaro.com/deal/B078V5T429.html"
+      "asin": "B07XLML2YT",
+      "title": "Ariel Matic Liquid Detergent Top Load 2 Litre Mega Value Refill Pouch",
+      "effective_price": 399,
+      "discount_pct": 41,
+      "deal_url": "https://bharatbazaro.com/deal/B07XLML2YT.html"
     }
   },
   "market_stats": {
     "total_deals": 163,
-    "loot_count": 2,
+    "loot_count": 3,
     "max_discount_pct": 89,
     "total_savings_inr": 627583
   }
