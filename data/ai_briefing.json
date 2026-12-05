@@ -1,6 +1,6 @@
 {
-  "generated_at_ist": "2026-12-04 21:46 IST",
-  "generated_at_epoch": 1796400982,
+  "generated_at_ist": "2026-12-05 18:06 IST",
+  "generated_at_epoch": 1796474165,
   "top_loot_summary": [
     {
       "asin": "B0BN8H1L7L",
@@ -110,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796400966,
-    "last_verified_at_epoch": 1796400966,
-    "last_verified_at_ist": "2026-12-04 21:46 IST",
+    "posted_at_epoch": 1796474127,
+    "last_verified_at_epoch": 1796474127,
+    "last_verified_at_ist": "2026-12-05 18:05 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796400966,
-    "updated_at_ist": "2026-12-04 21:46 IST"
+    "updated_at": 1796474127,
+    "updated_at_ist": "2026-12-05 18:05 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -162,15 +162,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796400966,
-    "last_verified_at_epoch": 1796400966,
-    "last_verified_at_ist": "2026-12-04 21:46 IST",
+    "posted_at_epoch": 1796474127,
+    "last_verified_at_epoch": 1796474127,
+    "last_verified_at_ist": "2026-12-05 18:05 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796400966,
-    "updated_at_ist": "2026-12-04 21:46 IST"
+    "updated_at": 1796474127,
+    "updated_at_ist": "2026-12-05 18:05 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -202,17 +202,17 @@
       "deal_url": "https://bharatbazaro.com/deal/B000LAKYW8.html"
     },
     "grocery": {
-      "asin": "B08V5Q4X1F",
-      "title": "Colgate Visible White Teeth Whitening Toothpaste 100g (Pack of 3 + Free Toothbrush)",
-      "effective_price": 380,
-      "discount_pct": 42,
-      "deal_url": "https://bharatbazaro.com/deal/B08V5Q4X1F.html"
+      "asin": "B0BHTNWSZF",
+      "title": "Dove Refreshing Body Wash with Cucumber and Green Tea Extract, 1 Litre Mega Pack",
+      "effective_price": 389,
+      "discount_pct": 51,
+      "deal_url": "https://bharatbazaro.com/deal/B0BHTNWSZF.html"
     }
   },
   "market_stats": {
-    "total_deals": 163,
-    "loot_count": 5,
+    "total_deals": 165,
+    "loot_count": 2,
     "max_discount_pct": 89,
-    "total_savings_inr": 627583
+    "total_savings_inr": 627404
   }
 }
