@@ -1,7 +1,33 @@
 {
-  "generated_at_ist": "2026-12-05 19:11 IST",
-  "generated_at_epoch": 1796478061,
+  "generated_at_ist": "2026-12-05 20:16 IST",
+  "generated_at_epoch": 1796481961,
   "top_loot_summary": [
+    {
+      "asin": "B08HN6PCDJ",
+      "title": "Philips Digital Air Fryer HD9252/90 (4.1 Litre, 1400W Rapid Air Technology)",
+      "effective_price": 6999,
+      "mrp": 11995,
+      "discount_pct": 42,
+      "savings_inr": 4996,
+      "brand": "Philips",
+      "category": "Home & Kitchen",
+      "affiliate_url": "https://www.amazon.in/dp/B08HN6PCDJ?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B08HN6PCDJ.html",
+      "coupon_text": null
+    },
+    {
+      "asin": "B091CR2FXY",
+      "title": "AGARO Regency Air Fryer 12L 1800W with 9 Preset Menus & Rotisserie",
+      "effective_price": 7499,
+      "mrp": 15999,
+      "discount_pct": 53,
+      "savings_inr": 8500,
+      "brand": "Agaro",
+      "category": "Home & Kitchen",
+      "affiliate_url": "https://www.amazon.in/dp/B091CR2FXY?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B091CR2FXY.html",
+      "coupon_text": null
+    },
     {
       "asin": "B0B25L78CD",
       "title": "Crucial P3 1TB PCIe 3.0 3D NAND NVMe M.2 SSD up to 3500MB/s",
@@ -39,32 +65,6 @@
       "category": "Home & Kitchen",
       "affiliate_url": "https://www.amazon.in/dp/B0BN8H1L7L?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
       "deal_url": "https://bharatbazaro.com/deal/B0BN8H1L7L.html",
-      "coupon_text": null
-    },
-    {
-      "asin": "B0BF54979B",
-      "title": "Fire-Boltt Ninja Call Pro Plus 1.83 inch Smart Watch with AI Voice Assistant",
-      "effective_price": 1099,
-      "mrp": 9999,
-      "discount_pct": 89,
-      "savings_inr": 8900,
-      "brand": "Fire-Boltt",
-      "category": "Fashion & Footwear",
-      "affiliate_url": "https://www.amazon.in/dp/B0BF54979B?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B0BF54979B.html",
-      "coupon_text": null
-    },
-    {
-      "asin": "B008A2796G",
-      "title": "Fossil Grant Chronograph Dark Brown Leather Strap Mens Watch",
-      "effective_price": 6995,
-      "mrp": 13995,
-      "discount_pct": 50,
-      "savings_inr": 7000,
-      "brand": "Fossil",
-      "category": "Fashion & Footwear",
-      "affiliate_url": "https://www.amazon.in/dp/B008A2796G?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B008A2796G.html",
       "coupon_text": null
     }
   ],
@@ -110,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796478034,
-    "last_verified_at_epoch": 1796478034,
-    "last_verified_at_ist": "2026-12-05 19:10 IST",
+    "posted_at_epoch": 1796481937,
+    "last_verified_at_epoch": 1796481937,
+    "last_verified_at_ist": "2026-12-05 20:15 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796478034,
-    "updated_at_ist": "2026-12-05 19:10 IST"
+    "updated_at": 1796481937,
+    "updated_at_ist": "2026-12-05 20:15 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -162,15 +162,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796478034,
-    "last_verified_at_epoch": 1796478034,
-    "last_verified_at_ist": "2026-12-05 19:10 IST",
+    "posted_at_epoch": 1796481937,
+    "last_verified_at_epoch": 1796481937,
+    "last_verified_at_ist": "2026-12-05 20:15 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796478034,
-    "updated_at_ist": "2026-12-05 19:10 IST"
+    "updated_at": 1796481937,
+    "updated_at_ist": "2026-12-05 20:15 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -210,9 +210,9 @@
     }
   },
   "market_stats": {
-    "total_deals": 165,
-    "loot_count": 4,
-    "max_discount_pct": 89,
-    "total_savings_inr": 627404
+    "total_deals": 162,
+    "loot_count": 5,
+    "max_discount_pct": 83,
+    "total_savings_inr": 617972
   }
 }
