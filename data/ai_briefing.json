@@ -1,7 +1,33 @@
 {
-  "generated_at_ist": "2026-12-05 18:06 IST",
-  "generated_at_epoch": 1796474165,
+  "generated_at_ist": "2026-12-05 19:11 IST",
+  "generated_at_epoch": 1796478061,
   "top_loot_summary": [
+    {
+      "asin": "B0B25L78CD",
+      "title": "Crucial P3 1TB PCIe 3.0 3D NAND NVMe M.2 SSD up to 3500MB/s",
+      "effective_price": 5299,
+      "mrp": 11000,
+      "discount_pct": 52,
+      "savings_inr": 5701,
+      "brand": "Crucial",
+      "category": "Laptops & Computing",
+      "affiliate_url": "https://www.amazon.in/dp/B0B25L78CD?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B0B25L78CD.html",
+      "coupon_text": null
+    },
+    {
+      "asin": "B0CYQ4M4N5",
+      "title": "Sony Bravia 55 inches 4K Ultra HD Smart LED Google TV KD-55X74L",
+      "effective_price": 52990,
+      "mrp": 99900,
+      "discount_pct": 47,
+      "savings_inr": 46910,
+      "brand": "Sony",
+      "category": "Electronics & Audio",
+      "affiliate_url": "https://www.amazon.in/dp/B0CYQ4M4N5?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B0CYQ4M4N5.html",
+      "coupon_text": null
+    },
     {
       "asin": "B0BN8H1L7L",
       "title": "Philips Air Fryer HD9200/90 4.1 Litre Rapid Air Technology with 90% Less Fat Cooking",
@@ -39,32 +65,6 @@
       "category": "Fashion & Footwear",
       "affiliate_url": "https://www.amazon.in/dp/B008A2796G?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
       "deal_url": "https://bharatbazaro.com/deal/B008A2796G.html",
-      "coupon_text": null
-    },
-    {
-      "asin": "B0BBWH1R8H",
-      "title": "Kingston NV2 1TB M.2 2280 NVMe Internal SSD (PCIe 4.0 Gen 4x4)",
-      "effective_price": 5499,
-      "mrp": 10500,
-      "discount_pct": 48,
-      "savings_inr": 5001,
-      "brand": "Kingston",
-      "category": "Laptops & Computing",
-      "affiliate_url": "https://www.amazon.in/dp/B0BBWH1R8H?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B0BBWH1R8H.html",
-      "coupon_text": null
-    },
-    {
-      "asin": "B083W7V3YB",
-      "title": "Sennheiser HD 450SE Bluetooth 5.0 Wireless Over Ear Headphones with ANC",
-      "effective_price": 6990,
-      "mrp": 14990,
-      "discount_pct": 53,
-      "savings_inr": 8000,
-      "brand": "Sennheiser",
-      "category": "Audio & Headphones",
-      "affiliate_url": "https://www.amazon.in/dp/B083W7V3YB?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B083W7V3YB.html",
       "coupon_text": null
     }
   ],
@@ -110,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796474127,
-    "last_verified_at_epoch": 1796474127,
-    "last_verified_at_ist": "2026-12-05 18:05 IST",
+    "posted_at_epoch": 1796478034,
+    "last_verified_at_epoch": 1796478034,
+    "last_verified_at_ist": "2026-12-05 19:10 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796474127,
-    "updated_at_ist": "2026-12-05 18:05 IST"
+    "updated_at": 1796478034,
+    "updated_at_ist": "2026-12-05 19:10 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -162,15 +162,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796474127,
-    "last_verified_at_epoch": 1796474127,
-    "last_verified_at_ist": "2026-12-05 18:05 IST",
+    "posted_at_epoch": 1796478034,
+    "last_verified_at_epoch": 1796478034,
+    "last_verified_at_ist": "2026-12-05 19:10 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796474127,
-    "updated_at_ist": "2026-12-05 18:05 IST"
+    "updated_at": 1796478034,
+    "updated_at_ist": "2026-12-05 19:10 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -211,7 +211,7 @@
   },
   "market_stats": {
     "total_deals": 165,
-    "loot_count": 2,
+    "loot_count": 4,
     "max_discount_pct": 89,
     "total_savings_inr": 627404
   }
