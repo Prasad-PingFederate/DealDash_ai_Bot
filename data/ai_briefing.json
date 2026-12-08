@@ -1,7 +1,20 @@
 {
-  "generated_at_ist": "2026-12-07 21:51 IST",
-  "generated_at_epoch": 1796660504,
+  "generated_at_ist": "2026-12-08 09:17 IST",
+  "generated_at_epoch": 1796701664,
   "top_loot_summary": [
+    {
+      "asin": "B0CYQ4M4N5",
+      "title": "Sony Bravia 55 inches 4K Ultra HD Smart LED Google TV KD-55X74L",
+      "effective_price": 52990,
+      "mrp": 99900,
+      "discount_pct": 47,
+      "savings_inr": 46910,
+      "brand": "Sony",
+      "category": "Electronics & Audio",
+      "affiliate_url": "https://www.amazon.in/dp/B0CYQ4M4N5?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B0CYQ4M4N5.html",
+      "coupon_text": null
+    },
     {
       "asin": "B083W7V3YB",
       "title": "Sennheiser HD 450SE Bluetooth 5.0 Wireless Over Ear Headphones with ANC",
@@ -53,19 +66,6 @@
       "affiliate_url": "https://www.amazon.in/dp/B008A2796G?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
       "deal_url": "https://bharatbazaro.com/deal/B008A2796G.html",
       "coupon_text": null
-    },
-    {
-      "asin": "B09WDP4MMK",
-      "title": "Samsung 24-inch FHD Flat IPS Monitor (75Hz, AMD FreeSync, Borderless Design)",
-      "effective_price": 7999,
-      "mrp": 16100,
-      "discount_pct": 50,
-      "savings_inr": 8101,
-      "brand": "Samsung",
-      "category": "Laptops & Computing",
-      "affiliate_url": "https://www.amazon.in/dp/B09WDP4MMK?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B09WDP4MMK.html",
-      "coupon_text": null
     }
   ],
   "best_coupon_deal": null,
@@ -110,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796660459,
-    "last_verified_at_epoch": 1796660459,
-    "last_verified_at_ist": "2026-12-07 21:50 IST",
+    "posted_at_epoch": 1796701631,
+    "last_verified_at_epoch": 1796701631,
+    "last_verified_at_ist": "2026-12-08 09:17 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796660459,
-    "updated_at_ist": "2026-12-07 21:50 IST"
+    "updated_at": 1796701631,
+    "updated_at_ist": "2026-12-08 09:17 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0BBWH1R8H",
@@ -161,15 +161,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796660459,
-    "last_verified_at_epoch": 1796660459,
-    "last_verified_at_ist": "2026-12-07 21:50 IST",
+    "posted_at_epoch": 1796701631,
+    "last_verified_at_epoch": 1796701631,
+    "last_verified_at_ist": "2026-12-08 09:17 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796660459,
-    "updated_at_ist": "2026-12-07 21:50 IST"
+    "updated_at": 1796701631,
+    "updated_at_ist": "2026-12-08 09:17 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -201,16 +201,16 @@
       "deal_url": "https://bharatbazaro.com/deal/B000LAKYW8.html"
     },
     "grocery": {
-      "asin": "B078V5T429",
-      "title": "Plum Green Tea Pore Cleansing Face Wash with Glycolic Acid, 100ml (Pack of 2)",
-      "effective_price": 349,
-      "discount_pct": 49,
-      "deal_url": "https://bharatbazaro.com/deal/B078V5T429.html"
+      "asin": "B07K647PGC",
+      "title": "Comfort Morning Fresh Fabric Conditioner Fabric Softener 2 Litre Mega Refill",
+      "effective_price": 399,
+      "discount_pct": 41,
+      "deal_url": "https://bharatbazaro.com/deal/B07K647PGC.html"
     }
   },
   "market_stats": {
     "total_deals": 165,
-    "loot_count": 2,
+    "loot_count": 3,
     "max_discount_pct": 83,
     "total_savings_inr": 623544
   }
