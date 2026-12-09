@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import sqlite3
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional, Tuple, List, Dict, Any
 import requests
@@ -1024,14 +1025,12 @@ def format_caption(deal: Deal, copywriter: Optional[AICopywriter] = None) -> str
         lines.append(f"<i>{tagline}</i>")
 
     lines.append("")
-    buy_url = deal.url or "#"
-    asin_m = re.search(r"/(?:dp|gp/product)/([A-Z0-9]{10})", buy_url)
-    if not asin_m and deal.id and deal.id.startswith("amz-"):
-        asin_c = deal.id.replace("amz-", "").strip().upper()
-        if len(asin_c) == 10:
-            buy_url = f"https://www.amazon.in/dp/{asin_c}?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-telegram"
-    elif asin_m:
-        buy_url = f"https://www.amazon.in/dp/{asin_m.group(1).upper()}?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-telegram"
+    buy_url = _build_amazon_affiliate_url(
+        deal.url or "#",
+        deal_id=deal.id,
+        canonical_product_id=getattr(deal, "canonical_product_id", None),
+        category=getattr(deal, "category", None),
+    )
     lines.append(f'🛒 <a href="{html.escape(buy_url)}"><b>Buy Now on {retailer}</b></a>')
     lines.append("🔁 Forward this if it is still live")
     lines.append("")
@@ -1042,11 +1041,78 @@ def format_caption(deal: Deal, copywriter: Optional[AICopywriter] = None) -> str
     lines.append(f'👉 <b>Follow DealDash AI:</b> <a href="{tg_link}">Telegram</a> · <a href="{wa_link}">WhatsApp</a> · <a href="{x_link}">X</a> · <a href="{rd_link}">Reddit</a>')
     lines.append("")
     if "amazon" in (deal.retailer or "").lower():
-        lines.append("<i>#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases.</i>")
+        ist_ts = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %b, %I:%M %p IST")
+        lines.append(
+            f"<i>#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases. "
+            f"Product prices and availability are accurate as of {ist_ts} and are subject to change.</i>"
+        )
     else:
         lines.append("<i>#ad Affiliate link - prices & stock may change quickly.</i>")
 
     return "\n".join(lines)
+
+
+def _build_amazon_affiliate_url(
+    raw_url: str,
+    deal_id: Optional[str] = None,
+    canonical_product_id: Optional[str] = None,
+    category: Optional[str] = None,
+) -> str:
+    """Build or preserve a clean Amazon India affiliate URL without clobbering env tags, SubIDs, or variant params."""
+    url = (raw_url or "#").strip()
+    asin = None
+    asin_m = re.search(r"/(?:dp|gp/product)/([A-Z0-9]{10})", url, re.IGNORECASE)
+    if asin_m:
+        asin = asin_m.group(1).upper()
+    elif deal_id and str(deal_id).startswith("amz-"):
+        cand = str(deal_id).replace("amz-", "").strip().upper()
+        if len(cand) == 10 and cand.isalnum():
+            asin = cand
+    elif canonical_product_id and str(canonical_product_id).startswith("amazon:"):
+        cand = str(canonical_product_id).replace("amazon:", "").strip().upper()
+        if len(cand) == 10 and cand.isalnum():
+            asin = cand
+
+    if not asin:
+        return url
+
+    default_tag = (
+        os.getenv("AMAZON_TAG")
+        or os.getenv("AMAZON_AFFILIATE_TAG")
+        or os.getenv("AMAZON_PARTNER_TAG")
+        or "dammaiprasad-21"
+    ).strip()
+
+    parsed = urllib.parse.urlparse(url) if url.startswith("http") else None
+    existing_qs = urllib.parse.parse_qs(parsed.query, keep_blank_values=False) if parsed else {}
+
+    # Respect existing valid tag if already set on a monetized URL; otherwise apply configured env tag
+    tag = (existing_qs.get("tag", [None])[0] or default_tag).strip()
+    existing_subtag = (existing_qs.get("ascsubtag", [None])[0] or "").strip()
+    if existing_subtag:
+        ascsubtag = existing_subtag
+    else:
+        safe_cat = re.sub(r"[^a-z0-9_-]+", "", (category or "").lower())[:16]
+        ascsubtag = f"bb-tg-{safe_cat}" if safe_cat else "bb-telegram"
+
+    params = [
+        ("tag", tag),
+        ("linkCode", existing_qs.get("linkCode", ["ll1"])[0] or "ll1"),
+        ("ascsubtag", ascsubtag),
+    ]
+    # Preserve Amazon variant selectors (color/size) so users land on the exact discounted SKU
+    for key in ("th", "psc"):
+        if key in existing_qs and existing_qs[key]:
+            params.append((key, existing_qs[key][0]))
+
+    domain = "www.amazon.in"
+    if parsed and parsed.netloc and "amazon." in parsed.netloc.lower():
+        domain = parsed.netloc.lower()
+        if not domain.startswith("www."):
+            domain = f"www.{domain}"
+
+    return f"https://{domain}/dp/{asin}?{urllib.parse.urlencode(params)}"
+
 
 # Alias for backwards compatibility and test suite
 render_message = format_caption
@@ -1096,19 +1162,22 @@ def send_telegram_deal(deal: Deal, dry_run: bool = True, copywriter: Optional[AI
         logger.error("Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID in .env")
         return False, None, caption
 
-    # Upgraded High-CTR inline keyboard
+    # Upgraded High-CTR inline keyboard (cookie-safe: keeps users in our own ecosystem by default)
     from dealbot.regions import (
         get_currency_symbol,
         get_keepa_url,
         get_price_history_url,
         get_market_region,
     )
-    # Extract Amazon ASIN for Price Verification buttons (Keepa + PriceHistory/CamelCamelCamel)
     asin = None
     if deal.id and deal.id.startswith("amz-"):
         asin = deal.id.replace("amz-", "").strip().upper()
     elif getattr(deal, "canonical_product_id", None) and deal.canonical_product_id.startswith("amazon:"):
         asin = deal.canonical_product_id.replace("amazon:", "").strip().upper()
+    elif deal.url:
+        _am = re.search(r"/(?:dp|gp/product)/([A-Z0-9]{10})", deal.url, re.IGNORECASE)
+        if _am:
+            asin = _am.group(1).upper()
 
     curr_sym = get_currency_symbol()
     eff_p = getattr(deal, "effective_price", None)
@@ -1116,21 +1185,32 @@ def send_telegram_deal(deal: Deal, dry_run: bool = True, copywriter: Optional[AI
     disc_part = f" ({deal.discount_percent}% OFF)" if deal.discount_percent else ""
     buy_text = f"🛒 Grab Deal @ {disp_price}{disc_part}" if disp_price else f"🛒 Buy Now on {deal.retailer or 'Store'}"
     tg_url = deal.url or "#"
-    if (not tg_url or tg_url == "#" or "tag=" not in tg_url) and asin and len(asin) == 10:
-        tg_url = f"https://www.amazon.in/dp/{asin}?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-telegram"
+    if asin and len(asin) == 10 and (not tg_url or tg_url == "#" or "tag=" not in tg_url):
+        tg_url = _build_amazon_affiliate_url(
+            tg_url,
+            deal_id=deal.id,
+            canonical_product_id=getattr(deal, "canonical_product_id", None),
+            category=getattr(deal, "category", None),
+        )
     primary_row = [{"text": buy_text, "url": tg_url}]
 
+    include_external_trackers = os.getenv("INCLUDE_EXTERNAL_PRICE_TRACKERS", "false").strip().lower() == "true"
     row2 = []
     row3 = []
     if asin and len(asin) == 10:
-        row2.append({"text": "📈 Keepa Chart", "url": get_keepa_url(asin)})
-        row2.append({"text": "🌐 BharatBazaro.com", "url": "https://bharatbazaro.com"})
-        ph_url = get_price_history_url(asin)
-        if ph_url:
-            provider_label = "Price History Check" if get_market_region() == "IN" else "CamelCamelCamel"
-            row3.append({"text": f"🔍 {provider_label}", "url": ph_url})
+        if include_external_trackers:
+            row2.append({"text": "📈 Keepa Chart", "url": get_keepa_url(asin)})
+            row2.append({"text": "🌐 BharatBazaro.com", "url": f"https://bharatbazaro.com/deal/{asin}.html"})
+            ph_url = get_price_history_url(asin)
+            if ph_url:
+                provider_label = "Price History Check" if get_market_region() == "IN" else "CamelCamelCamel"
+                row3.append({"text": f"🔍 {provider_label}", "url": ph_url})
+        else:
+            # Zero competitor cookie hijack: both buttons stay inside BharatBazaro with our own tag
+            row2.append({"text": "📊 Price History & Deal", "url": f"https://bharatbazaro.com/deal/{asin}.html"})
+            row2.append({"text": "🔥 Today's Loot Deals", "url": "https://bharatbazaro.com/collections/loot-of-the-day.html"})
 
-    _bharat_u = f"https://bharatbazaro.com/?deal={asin}&utm_source=telegram" if (asin and len(asin) == 10) else "https://bharatbazaro.com/?utm_source=telegram"
+    _bharat_u = f"https://bharatbazaro.com/deal/{asin}.html?utm_source=telegram" if (asin and len(asin) == 10) else "https://bharatbazaro.com/?utm_source=telegram"
     _wa_txt = f"🔥 LOOT DEAL: {deal.title or 'Deal'}\n💰 Grab @ {disp_price or 'Best Price'}{disc_part}\n📊 Price History & Link: {_bharat_u}"
     
     # Telegram Native Viral Share URL
@@ -1188,7 +1268,7 @@ def send_telegram_deal(deal: Deal, dry_run: bool = True, copywriter: Optional[AI
             "chat_id": chat_id,
             "text": caption,
             "parse_mode": "HTML",
-            "disable_web_page_preview": False,
+            "disable_web_page_preview": True,
             "reply_markup": reply_markup,
         }
         resp = safe_telegram_post(endpoint, payload=payload, timeout=20)

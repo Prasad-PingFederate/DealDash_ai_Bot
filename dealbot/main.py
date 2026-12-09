@@ -16,7 +16,10 @@ from dealbot.expiry_checker import (
     mark_telegram_deal_expired,
     enrich_amazon_deal,
     mark_telegram_deal_price_spike,
+    strip_affiliate_tracking_for_fetch,
 )
+from dealbot.monetizer import can_publish_monetization, monetize_url
+from dealbot.profit_ranker import is_zero_commission_item
 from dealbot.pacing import get_recommended_sleep_seconds
 from dealbot.listen import drain_updates, listen
 
@@ -56,7 +59,21 @@ def sweep_expired_deals(store: StateStore, dry_run: bool = True, max_checks: int
         if not url:
             continue
 
-        stock_status = inspect_stock(url)
+        clean_url = strip_affiliate_tracking_for_fetch(url)
+        from dealbot.expiry_checker import (
+            enrich_amazon_deal as _orig_enrich,
+            inspect_stock as _orig_inspect,
+        )
+        is_amazon = "amazon." in clean_url.lower()
+        single_fetch_amazon = is_amazon and (inspect_stock is _orig_inspect) and (enrich_amazon_deal is _orig_enrich)
+
+        enrichment = None
+        if single_fetch_amazon:
+            enrichment = enrich_amazon_deal(clean_url)
+            stock_status = enrichment.get("stock_status", "unknown")
+        else:
+            stock_status = inspect_stock(clean_url)
+
         if stock_status == "out_of_stock":
             consecutive = store.increment_oos_count(deal_id)
             # Require 2 consecutive checks to prevent transient page glitches
@@ -70,8 +87,9 @@ def sweep_expired_deals(store: StateStore, dry_run: bool = True, max_checks: int
         elif stock_status == "in_stock":
             store.reset_oos_count(deal_id)
             # In-Stock Price Spike detection: if effective price increased >= 25% while item remains in stock
-            if "amazon." in url.lower():
-                enrichment = enrich_amazon_deal(url)
+            if is_amazon:
+                if enrichment is None:
+                    enrichment = enrich_amazon_deal(clean_url)
                 live_price = enrichment.get("live_price")
                 live_effective = enrichment.get("effective_price") or live_price
                 if live_effective and posted_price and posted_price > 0 and live_effective >= int(posted_price * 1.25):
@@ -184,7 +202,21 @@ def verify_and_enrich_deal(deal: Deal, store: StateStore, skip_tracker: dict | N
         or (deal.id and deal.id.startswith("aiweb:"))
     )
 
-    status = inspect_stock(deal.url)
+    clean_fetch_url = strip_affiliate_tracking_for_fetch(deal.url)
+    from dealbot.expiry_checker import (
+        enrich_amazon_deal as _orig_enrich,
+        inspect_stock as _orig_inspect,
+    )
+    is_amazon_url = "amazon." in (clean_fetch_url or "").lower()
+    single_fetch_amazon = is_amazon_url and (inspect_stock is _orig_inspect) and (enrich_amazon_deal is _orig_enrich)
+
+    enrichment = None
+    if single_fetch_amazon:
+        enrichment = enrich_amazon_deal(clean_fetch_url)
+        status = enrichment.get("stock_status", "unknown")
+    else:
+        status = inspect_stock(clean_fetch_url)
+
     if status == "out_of_stock":
         logger.info(f"Skipping {deal.id}: out of stock or gone.")
         if skip_tracker is not None:
@@ -201,8 +233,9 @@ def verify_and_enrich_deal(deal: Deal, store: StateStore, skip_tracker: dict | N
         return False
     if status == "in_stock":
         deal.checked = True
-        if "amazon." in (deal.url or "").lower():
-            enrichment = enrich_amazon_deal(deal.url)
+        if is_amazon_url:
+            if enrichment is None:
+                enrichment = enrich_amazon_deal(clean_fetch_url)
             live_price = enrichment.get("live_price")
             if is_ai_web_deal and (not live_price or live_price <= 0):
                 logger.info(f"Skipping AI Web Search deal {deal.id}: missing verified live Amazon price.")
@@ -454,6 +487,21 @@ def run_once() -> int:
     # Intra-cycle deduplication by canonical_id before Stage 1 pre-scoring
     fresh = deduplicate_deals_intra_cycle(fresh)
 
+    # Upstream 0%-commission filter (blocks smartphones, gift cards, gold/silver coins, recharges)
+    # before Stage 2 live Amazon fetches so zero fetches or post slots are wasted on ₹0 items.
+    payable_fresh = []
+    skipped_zero_comm = 0
+    for d in fresh:
+        cat_hint = getattr(d, "category", None) or classify_category(d)
+        if is_zero_commission_phone(d.title, cat_hint) or is_zero_commission_item(d.title, cat_hint):
+            skipped_zero_comm += 1
+            store.record_event(d.id, "skipped_zero_commission")
+            continue
+        payable_fresh.append(d)
+    if skipped_zero_comm:
+        logger.info(f"Filtered out {skipped_zero_comm} zero-commission item(s) before live verification.")
+    fresh = payable_fresh
+
     recent_cats = _recent_categories(store)
     check_stock = (not dry_run) and os.getenv("CHECK_STOCK_BEFORE_POST", "true").lower() != "false"
 
@@ -570,6 +618,23 @@ def run_once() -> int:
                 )
             continue
 
+        # Monetization gate: guarantee valid affiliate tag & SubID, block broken/unmonetized links
+        mon_cat = picked.category if picked else classify_category(deal)
+        mon_res = monetize_url(
+            deal.url,
+            channel="tg",
+            category=mon_cat,
+            deal_id=deal.id,
+            allow_unshorten=False,
+        )
+        can_pub_mon, mon_reason = can_publish_monetization(mon_res, allow_unmonetized=False)
+        if can_pub_mon and mon_res.monetized_url:
+            deal.url = mon_res.monetized_url
+        elif not can_pub_mon and "amazon." not in (deal.url or "").lower():
+            logger.info(f"Skipping {deal.id}: {mon_reason}")
+            store.record_event(deal.id, "skipped_unmonetized", mon_reason[:120])
+            continue
+
         success, msg_id, caption = send_telegram_deal(deal, dry_run=dry_run, copywriter=copywriter)
         if success:
             posted_count += 1
@@ -577,13 +642,14 @@ def run_once() -> int:
                 picked = reasons.get(deal.id)
                 post_price = parse_rupees(deal.current_price)
                 eff_price = getattr(deal, "effective_price", None)
+                post_cat = picked.category if picked else classify_category(deal)
                 store.mark_posted(
                     deal.id,
                     deal.retailer,
                     chat_id=chat_id,
                     message_id=msg_id,
                     caption=caption,
-                    category=picked.category if picked else classify_category(deal),
+                    category=post_cat,
                     discount=deal.discount_percent,
                     agent_score=picked.score if picked else None,
                     agent_reason=picked.reason if picked else None,
@@ -593,6 +659,32 @@ def run_once() -> int:
                     rating=getattr(deal, "rating", None),
                     review_count=getattr(deal, "review_count", None),
                 )
+                if hasattr(store, "log_telemetry"):
+                    try:
+                        store.log_telemetry(
+                            subid=(mon_res.subid if can_pub_mon else None) or f"bot_tg_{post_cat}",
+                            canonical_id=getattr(deal, "canonical_product_id", None) or deal.id,
+                            merchant=deal.retailer,
+                            category=post_cat,
+                            price=float(eff_price or post_price or 0),
+                            expected_payout=float(getattr(deal, "expected_commission", 0) or 0),
+                            profit_score=float(getattr(deal, "epc_score", picked.score if picked else 0) or 0),
+                            deal_url=deal.url,
+                        )
+                    except Exception:
+                        pass
+                # Multi-channel viral broadcast for top loot / high-EPC deals (safe no-op if disabled)
+                if is_loot or deal_score >= 78:
+                    try:
+                        from dealbot.sales_engine.whatsapp_broadcaster import broadcast_loot_to_whatsapp
+                        broadcast_loot_to_whatsapp(deal, dry_run=dry_run)
+                    except Exception as _wa_exc:
+                        logger.debug(f"WhatsApp broadcast skipped for {deal.id}: {_wa_exc}")
+                    try:
+                        from dealbot.sales_engine.twitter_bot import post_to_twitter
+                        post_to_twitter(deal, dry_run=dry_run)
+                    except Exception as _tw_exc:
+                        logger.debug(f"Twitter/X broadcast skipped for {deal.id}: {_tw_exc}")
                 time.sleep(post_delay)
                 store.record_event(deal.id, "posted", "checked" if deal.checked else "unverified")
         elif not dry_run:
@@ -650,10 +742,38 @@ def run_once() -> int:
     except Exception as e:
         logger.warning(f"Error in reverify_active_deals: {e}")
 
-    # Automated Nightly Top 5 Live Mega-Deals Digest (runs once per calendar day in 21:00-22:15 IST window)
+    # Daily Morning Rs 199 Cookie-Activator Budget Bundle (09:00-10:30 IST, once/day)
+    # High-CTR under-Rs 199 impulse deals plant the 24h Amazon cookie for full-cart commissions later in the day.
     now_ist = datetime.now(timezone(timedelta(hours=5, minutes=30)))
-    is_digest_window = (now_ist.hour == 21) or (now_ist.hour == 22 and now_ist.minute <= 15)
     today_str = now_ist.strftime("%Y-%m-%d")
+    is_bundle_window = (now_ist.hour == 9) or (now_ist.hour == 10 and now_ist.minute <= 30)
+    last_bundle_date = store.get_meta("last_daily_bundle_date")
+    if is_bundle_window and last_bundle_date != today_str and telegram_enabled and not dry_run:
+        try:
+            from dealbot.sales_engine.bundles import generate_budget_bundle, format_bundle_telegram_message
+            from dealbot.publisher import safe_telegram_post
+            bundle = generate_budget_bundle(verified_candidates, max_price=199, count=5)
+            bundle_msg = format_bundle_telegram_message(bundle) if bundle else None
+            if bundle_msg:
+                b_resp = safe_telegram_post(
+                    f"https://api.telegram.org/bot{token}/sendMessage",
+                    payload={
+                        "chat_id": chat_id,
+                        "text": bundle_msg,
+                        "parse_mode": "HTML",
+                        "disable_web_page_preview": True,
+                    },
+                    timeout=15,
+                )
+                if getattr(b_resp, "status_code", 0) == 200:
+                    store.set_meta("last_daily_bundle_date", today_str)
+                    store.checkpoint()
+                    logger.info("Sent daily Rs 199 Cookie-Activator Budget Bundle for %s.", today_str)
+        except Exception as _b_exc:
+            logger.warning(f"Daily budget bundle skipped: {_b_exc}")
+
+    # Automated Nightly Top 5 Live Mega-Deals Digest (runs once per calendar day in 21:00-22:15 IST window)
+    is_digest_window = (now_ist.hour == 21) or (now_ist.hour == 22 and now_ist.minute <= 15)
     last_digest_date = store.get_meta("last_daily_digest_date")
     if is_digest_window and last_digest_date != today_str:
         token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()

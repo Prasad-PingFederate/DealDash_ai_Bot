@@ -22,9 +22,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: "pip"
+          cache-dependency-path: "dealbot/requirements.txt"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r dealbot/requirements.txt
 
       - name: Run Full AI & System Health Check
         env:

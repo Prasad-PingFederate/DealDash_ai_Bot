@@ -26,12 +26,16 @@ def format_x_tweet(deal: Deal, max_chars: int = 280) -> str:
     mrp = parse_rupees(deal.original_price)
     disc = deal.discount_percent or (int(round((mrp - price) / mrp * 100)) if mrp and price and mrp > price else None)
 
-    clean_id = deal.canonical_product_id or deal.id
-    if clean_id.startswith("amz-"):
-        clean_id = clean_id.replace("amz-", "")
+    clean_id = (deal.canonical_product_id or deal.id or "").strip()
+    for prefix in ("amazon:", "amz-comm-", "amz-", "flipkart:", "fk-comm-", "fk-"):
+        if clean_id.lower().startswith(prefix):
+            clean_id = clean_id[len(prefix):]
+    asin_m = re.search(r"([A-Z0-9]{10})", clean_id, re.IGNORECASE)
+    if asin_m and retailer.lower() == "amazon":
+        clean_id = asin_m.group(1).upper()
 
-    # BharatBazaro SEO tracking landing page
-    bb_url = f"https://bharatbazaro.com/deal/{clean_id}"
+    # BharatBazaro SEO tracking landing page (valid .html route)
+    bb_url = f"https://bharatbazaro.com/deal/{clean_id}.html" if clean_id else "https://bharatbazaro.com/"
 
     # Direct short tracking URL
     raw_url = deal.url or ""

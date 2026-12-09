@@ -148,14 +148,21 @@ def get_category_cap(category: Optional[str]) -> float:
 
 
 def is_zero_commission_item(title: Optional[str], category: Optional[str] = "") -> bool:
-    """Check if title matches 0%-commission exclusions (gift cards, gold/silver bullion, etc.)."""
-    t = str(title or "").lower()
-    c = str(category or "").lower()
+    """Check if title matches 0%-commission exclusions (gift cards, gold/silver bullion, recharges, etc.)."""
+    import re as _re
+    t_norm = _re.sub(r"[_-]+", " ", str(title or "").lower())
+    c_norm = _re.sub(r"[_-]+", " ", str(category or "").lower())
+    if _re.search(r"\begift\b|\be gift\b", t_norm) or _re.search(r"\begift\b|\be gift\b", c_norm):
+        return True
     cfg = load_commission_config()
     exclusions = cfg.get("exclusions_zero_commission", _DEFAULT_CONFIG["exclusions_zero_commission"])
 
     for exc in exclusions:
-        if exc in t or exc in c:
+        exc_clean = _re.sub(r"[_-]+", " ", str(exc or "").strip().lower())
+        if not exc_clean:
+            continue
+        pat = rf"\b{_re.escape(exc_clean)}s?\b"
+        if _re.search(pat, t_norm) or _re.search(pat, c_norm):
             return True
     return False
 

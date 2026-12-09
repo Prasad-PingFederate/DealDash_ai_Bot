@@ -73,13 +73,17 @@ def format_whatsapp_deal(deal: Deal) -> str:
     lines.append(f"🛒 *Buy on {retailer}:*")
     lines.append(monetized)
 
-    # BharatBazaro Product / Comparison Link
-    clean_id = deal.canonical_product_id or deal.id
-    if clean_id.startswith("amz-"):
-        clean_id = clean_id.replace("amz-", "")
+    # BharatBazaro Product / Comparison Link (valid .html route)
+    clean_id = (deal.canonical_product_id or deal.id or "").strip()
+    for prefix in ("amazon:", "amz-comm-", "amz-", "flipkart:", "fk-comm-", "fk-"):
+        if clean_id.lower().startswith(prefix):
+            clean_id = clean_id[len(prefix):]
+    asin_m = re.search(r"([A-Z0-9]{10})", clean_id, re.IGNORECASE)
+    if asin_m and retailer.lower() == "amazon":
+        clean_id = asin_m.group(1).upper()
     lines.append("")
     lines.append("📊 *Price History & Alternatives:*")
-    lines.append(f"https://bharatbazaro.com/deal/{clean_id}")
+    lines.append(f"https://bharatbazaro.com/deal/{clean_id}.html" if clean_id else "https://bharatbazaro.com/")
 
     lines.append("")
     lines.append("_Forward to your friends before price resets!_")

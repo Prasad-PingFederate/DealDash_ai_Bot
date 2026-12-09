@@ -1,0 +1,16 @@
+{
+  "name": "dealdash-ai-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DealDash autonomous affiliate deal bot dashboard and social publishing engine",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "node --check server.mjs && node --test src/lib/social-engine.test.ts",
+    "lint": "node --check server.mjs",
+    "test": "node --test src/lib/social-engine.test.ts"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

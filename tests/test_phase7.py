@@ -232,10 +232,11 @@ def test_grabon_waterfall_discount_and_1tap_promo_code():
 # ── 4. DUAL PRICE-VERIFICATION INLINE KEYBOARD ───────────────────────────────
 
 def test_dual_price_verification_inline_keyboard(monkeypatch):
-    """Verify 3-row inline keyboard: Primary CTA, Keepa + PriceHistory Check, and Worth it callback."""
+    """Verify cookie-safe 3-row inline keyboard: Primary CTA, BharatBazaro Price History & Loot, and Worth it callback."""
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "12345:fake_token")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "-100123456789")
     monkeypatch.setenv("MARKET_REGION", "IN")
+    monkeypatch.delenv("INCLUDE_EXTERNAL_PRICE_TRACKERS", raising=False)
 
     deal = Deal(
         id="amz-B0BS1QCFHX",
@@ -257,26 +258,22 @@ def test_dual_price_verification_inline_keyboard(monkeypatch):
 
         sent_payload = mock_post.call_args[1]["payload"]
         keyboard = sent_payload["reply_markup"]["inline_keyboard"]
-        assert len(keyboard) == 4
+        assert len(keyboard) == 3
 
         # Row 1: Primary CTA
         assert "Grab Deal @ ₹29,999 (25% OFF)" in keyboard[0][0]["text"]
         assert keyboard[0][0]["url"] == deal.url
 
-        # Row 2: Verification tools & BharatBazaro web portal
-        assert "Keepa Chart" in keyboard[1][0]["text"]
-        assert keyboard[1][0]["url"] == "https://keepa.com/#!product/10-B0BS1QCFHX"
+        # Row 2: Cookie-safe BharatBazaro ecosystem (no Keepa competitor cookie hijack)
+        assert "Price History" in keyboard[1][0]["text"]
+        assert keyboard[1][0]["url"] == "https://bharatbazaro.com/deal/B0BS1QCFHX.html"
+        assert "Loot" in keyboard[1][1]["text"]
+        assert keyboard[1][1]["url"] == "https://bharatbazaro.com/collections/loot-of-the-day.html"
+        assert all("keepa.com" not in btn.get("url", "") for row in keyboard for btn in row)
 
-        assert "BharatBazaro.com" in keyboard[1][1]["text"]
-        assert keyboard[1][1]["url"] == "https://bharatbazaro.com"
-
-        # Row 3: Price History
-        assert "Price History Check" in keyboard[2][0]["text"]
-        assert keyboard[2][0]["url"] == "https://bharatbazaro.com/?asin=B0BS1QCFHX"
-
-        # Row 4: Social feedback
-        assert "Worth it" in keyboard[3][0]["text"]
-        assert keyboard[3][0]["callback_data"] == "worth:amz-B0BS1QCFHX"
+        # Row 3: Social feedback
+        assert "Worth it" in keyboard[2][0]["text"]
+        assert keyboard[2][0]["callback_data"] == "worth:amz-B0BS1QCFHX"
 
 
 # ── 5. AUTOMATED NIGHTLY TOP-5 LIVE MEGA-DEALS DIGEST ────────────────────────
@@ -344,7 +341,7 @@ def test_global_multi_region_architecture(monkeypatch):
     assert get_currency_symbol() == "₹"
     assert get_region_config()["domain"] == "amazon.in"
     assert get_keepa_url("B0TESTASIN1") == "https://keepa.com/#!product/10-B0TESTASIN1"
-    assert get_price_history_url("B0TESTASIN1") == "https://bharatbazaro.com/?asin=B0TESTASIN1"
+    assert get_price_history_url("B0TESTASIN1") == "https://bharatbazaro.com/deal/B0TESTASIN1.html"
 
     # US Profile
     monkeypatch.setenv("MARKET_REGION", "US")

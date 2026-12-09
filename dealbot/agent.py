@@ -53,7 +53,7 @@ CATEGORY_KEYWORDS = {
 SLOT_BOOSTS = {
     "morning": {"home": 8, "grocery": 8, "beauty": 8, "fitness": 8, "stationery": 8},
     "afternoon": {"fashion": 8, "beauty": 8, "home": 4},
-    "evening": {"electronics": 10, "home": 10},
+    "evening": {"fashion": 10, "home": 10, "beauty": 8, "electronics": 4},
     "night": {},
 }
 
@@ -294,11 +294,41 @@ def _has_known_brand(title: str) -> bool:
 
 
 def score_deal(deal: Deal, recent_categories: Sequence[str], slot: Optional[str] = None) -> ScoredDeal:
-    """Rank a deal for the channel. A bigger saving still ranks higher, but a low price is not a reason to drop it."""
+    """Rank a deal for the channel by combining real savings, trust, and expected affiliate commission."""
     slot = slot or current_slot()
     category = classify_category(deal)
     reasons: List[str] = []
     score = 8
+
+    # Hard 0%-commission exclusion (smartphones, gift cards, gold/silver coins, recharges)
+    # Blocking upstream prevents wasting live fetches and Telegram post slots on ₹0 commission items.
+    title_raw = (deal.title or "").strip()
+    try:
+        from dealbot.profit_ranker import (
+            compute_effective_payout,
+            compute_expected_profit,
+            get_category_commission_rate,
+            is_zero_commission_item,
+        )
+    except Exception:
+        compute_effective_payout = None
+        compute_expected_profit = None
+        get_category_commission_rate = None
+        is_zero_commission_item = None
+
+    if is_zero_commission_phone(title_raw, deal.category or category) or (
+        is_zero_commission_item is not None and is_zero_commission_item(title_raw, deal.category or category)
+    ):
+        deal.commission_rate = 0.0
+        deal.expected_commission = 0.0
+        deal.epc_score = 0.0
+        deal.buy_confidence = 60
+        return ScoredDeal(
+            deal=deal,
+            score=-100,
+            category=category,
+            reason="0%-commission item excluded (smartphone/gift-card/bullion)",
+        )
 
     # Use effective price (with on-page coupons subtracted) if present
     price = getattr(deal, "effective_price", None)
@@ -537,6 +567,45 @@ def score_deal(deal: Deal, recent_categories: Sequence[str], slot: Optional[str]
     if getattr(deal, "score_penalty", 0):
         score -= deal.score_penalty
         reasons.append(f"inconclusive price penalty (-{deal.score_penalty})")
+
+    # Affiliate Commission & Expected Profit (EPC) Revenue Boost
+    if get_category_commission_rate is not None and compute_effective_payout is not None:
+        comm_cat = deal.category or category
+        comm_rate = get_category_commission_rate(comm_cat)
+        eval_p_float = float(eval_price or 0)
+        est_comm = compute_effective_payout(eval_p_float, comm_cat, title=title_raw) if eval_p_float > 0 else 0.0
+        epc_val = (
+            compute_expected_profit(
+                eval_p_float,
+                comm_cat,
+                title=title_raw,
+                is_loot=bool(getattr(deal, "is_loot", False)),
+            )
+            if compute_expected_profit is not None and eval_p_float > 0
+            else est_comm
+        )
+        deal.commission_rate = comm_rate
+        deal.expected_commission = est_comm
+        deal.epc_score = epc_val
+
+        # Prioritize high-commission Amazon India categories (8% Beauty/Fashion, 6% Home/Kitchen, 5% Grocery)
+        if comm_rate >= 0.075:
+            score += 10
+            reasons.append(f"high-commission category ({int(round(comm_rate * 100))}%) (+10)")
+        elif comm_rate >= 0.055:
+            score += 7
+            reasons.append(f"strong-commission category ({int(round(comm_rate * 100))}%) (+7)")
+        elif comm_rate >= 0.045:
+            score += 5
+            reasons.append(f"cookie-activator category ({int(round(comm_rate * 100))}%) (+5)")
+
+        # Additional payout bonus when estimated commission per order is meaningful
+        if est_comm >= 150:
+            score += 6
+            reasons.append(f"high est. payout ₹{est_comm:.0f} (+6)")
+        elif est_comm >= 60:
+            score += 3
+            reasons.append(f"solid est. payout ₹{est_comm:.0f} (+3)")
 
     boost = SLOT_BOOSTS.get(slot, {}).get(category, 0)
     if boost:

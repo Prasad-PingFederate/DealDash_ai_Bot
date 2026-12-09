@@ -502,7 +502,7 @@ def match_and_dispatch_alerts(
                         "chat_id": chat_id,
                         "text": caption,
                         "parse_mode": "HTML",
-                        "disable_web_page_preview": False,
+                        "disable_web_page_preview": True,
                         "reply_markup": {"inline_keyboard": inline_keyboard},
                     },
                     timeout=8,

@@ -98,6 +98,19 @@ def sync_telegram_deals_from_dealdash(root_dir: Optional[Path] = None, timeout: 
     if root_dir is None:
         root_dir = Path(__file__).resolve().parent.parent
 
+    # Skip self-sync when running inside the DealDash_ai_Bot repository itself
+    gh_repo = os.getenv("GITHUB_REPOSITORY", "").lower()
+    if (
+        "dealdash_ai_bot" in gh_repo
+        or (
+            (root_dir / "run_once.py").exists()
+            and not (root_dir / "index.html").exists()
+            and os.getenv("ENABLE_SELF_DB_SYNC", "false").lower() != "true"
+        )
+    ):
+        logger.debug("Skipping sync_telegram_deals_from_dealdash inside DealDash_ai_Bot repository.")
+        return 0
+
     urls = [
         "https://raw.githubusercontent.com/Prasad-PingFederate/DealDash_ai_Bot/main/data/deals.db",
         "https://raw.githubusercontent.com/Prasad-PingFederate/DealDash_ai_Bot/main/data/state.sqlite3",
@@ -1195,13 +1208,19 @@ def export_web_feed(
     except Exception as e:
         logger.error(f"Error exporting AI briefing: {e}", exc_info=True)
 
-    # SSG Pre-rendering of index.html and all 6 standalone category landing pages
+    # SSG Pre-rendering only when running inside a storefront repo (has index.html or ENABLE_SSG_RENDER=true)
     root_dir = Path(__file__).resolve().parent.parent
-    try:
-        ensure_og_banner(root_dir)
-        pre_render_all_pages(final_deals, stats, root_dir=root_dir)
-    except Exception as e:
-        logger.error(f"Error pre-rendering SSG HTML pages: {e}", exc_info=True)
+    ssg_env = os.getenv("ENABLE_SSG_RENDER", "").strip().lower()
+    should_render_ssg = (
+        ssg_env in ("true", "1", "yes")
+        or (ssg_env not in ("false", "0", "no") and (root_dir / "index.html").exists())
+    )
+    if should_render_ssg:
+        try:
+            ensure_og_banner(root_dir)
+            pre_render_all_pages(final_deals, stats, root_dir=root_dir)
+        except Exception as e:
+            logger.error(f"Error pre-rendering SSG HTML pages: {e}", exc_info=True)
 
     return {"deals_count": len(final_deals), "stats": stats}
 
@@ -1257,6 +1276,12 @@ def export_web_data(store=None, **kwargs):
         export_ai_briefing(deals, stats, output_dir=output_dir)
     except Exception:
         pass
-    ensure_og_banner(root_dir)
-    pre_render_all_pages(deals, stats, root_dir=root_dir)
+    ssg_env = os.getenv("ENABLE_SSG_RENDER", "").strip().lower()
+    should_render_ssg = (
+        ssg_env in ("true", "1", "yes")
+        or (ssg_env not in ("false", "0", "no") and (root_dir / "index.html").exists())
+    )
+    if should_render_ssg:
+        ensure_og_banner(root_dir)
+        pre_render_all_pages(deals, stats, root_dir=root_dir)
     return {"deals_count": len(deals), "stats": stats}

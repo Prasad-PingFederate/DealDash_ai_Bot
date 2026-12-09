@@ -123,3 +123,22 @@ test("caption always discloses the affiliate link", () => {
   assert.match(text, /tag=dammaiprasad-21/);
   assert.match(text, /ascsubtag=bb-ig/);
 });
+
+test("postTelegram disables web page preview on sendMessage fallback", async () => {
+  const { postTelegram } = await import("./social-post.ts");
+  let sentBody: Record<string, unknown> | null = null;
+  const fakeFetch = (async (_url: unknown, init?: RequestInit) => {
+    sentBody = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  }) as typeof fetch;
+
+  const noImgDeal: Deal = { ...dove, image_url: undefined };
+  const res = await postTelegram(
+    noImgDeal,
+    { telegramToken: "tok", telegramChatId: "@chan" },
+    fakeFetch,
+  );
+  assert.equal(res.ok, true);
+  assert.equal(sentBody?.disable_web_page_preview, true);
+});
+

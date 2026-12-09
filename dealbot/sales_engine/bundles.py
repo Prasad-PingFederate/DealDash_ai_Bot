@@ -120,7 +120,8 @@ def generate_budget_bundle(
         return None  # Need at least 2 deals to make a valid bundle
 
     slug = collection_slug or f"under-{max_price}"
-    collection_url = f"https://bharatbazaro.com/collections/{slug}"
+    slug_path = slug if slug.endswith(".html") else f"{slug}.html"
+    collection_url = f"https://bharatbazaro.com/collections/{slug_path}"
 
     title = f"🔥 Today's Top {len(selected_deals)} Deals Under ₹{max_price} (Free Delivery Eligible)"
 

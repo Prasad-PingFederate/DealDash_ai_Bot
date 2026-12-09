@@ -644,7 +644,13 @@ def fetch_reddit_deals(min_discount: int = 25) -> List[Deal]:
                         source_count=1,
                     )
                 if deal and deal.is_valid():
-                    deal.category = "reddit"
+                    if not deal.category or deal.category == "reddit":
+                        try:
+                            from dealbot.agent import classify_category
+                            detected_cat = classify_category(deal)
+                            deal.category = detected_cat if detected_cat and detected_cat != "other" else "reddit"
+                        except Exception:
+                            deal.category = "reddit"
                     deal.source_platform = "reddit"
                     if "reddit" not in deal.matched_sources:
                         deal.matched_sources.append("reddit")
@@ -654,20 +660,28 @@ def fetch_reddit_deals(min_discount: int = 25) -> List[Deal]:
     return deals
 
 
+# High-commission-first Amazon India sourcing seeds (0%-commission smartphones intentionally excluded)
 AMAZON_CATEGORY_SEEDS = [
+    ("beauty_movers", "https://www.amazon.in/gp/movers-and-shakers/beauty", "beauty"),
     ("beauty", "https://www.amazon.in/gp/bestsellers/beauty", "beauty"),
+    ("fashion_movers", "https://www.amazon.in/gp/movers-and-shakers/apparel", "fashion"),
+    ("fashion", "https://www.amazon.in/gp/bestsellers/apparel", "fashion"),
+    ("shoes_movers", "https://www.amazon.in/gp/movers-and-shakers/shoes", "fashion"),
+    ("shoes", "https://www.amazon.in/gp/bestsellers/shoes", "fashion"),
+    ("watches", "https://www.amazon.in/gp/bestsellers/watches", "fashion"),
+    ("luggage", "https://www.amazon.in/gp/bestsellers/luggage", "fashion"),
+    ("kitchen_movers", "https://www.amazon.in/gp/movers-and-shakers/kitchen", "home"),
+    ("kitchen", "https://www.amazon.in/gp/bestsellers/kitchen", "home"),
+    ("appliances", "https://www.amazon.in/gp/bestsellers/appliances", "home"),
+    ("toys", "https://www.amazon.in/gp/bestsellers/toys", "kids"),
+    ("baby", "https://www.amazon.in/gp/bestsellers/baby", "kids"),
     ("personal_care", "https://www.amazon.in/gp/bestsellers/hpc", "grocery"),
     ("grocery", "https://www.amazon.in/gp/bestsellers/grocery", "grocery"),
     ("laundry_fmcg", "https://www.amazon.in/gp/bestsellers/hpc/1374523031", "grocery"),
     ("electronics", "https://www.amazon.in/gp/movers-and-shakers/electronics", "electronics"),
-    ("mobiles", "https://www.amazon.in/gp/bestsellers/electronics/1389401031", "mobiles"),
-    ("mobile_accessories", "https://www.amazon.in/gp/bestsellers/electronics/1389409031", "mobiles"),
-    ("computers", "https://www.amazon.in/gp/bestsellers/computers", "laptops"),
+    ("mobile_accessories", "https://www.amazon.in/gp/bestsellers/electronics/1389409031", "electronics"),
     ("audio", "https://www.amazon.in/gp/bestsellers/electronics/1388921031", "audio"),
-    ("kitchen", "https://www.amazon.in/gp/bestsellers/kitchen", "home"),
-    ("appliances", "https://www.amazon.in/gp/bestsellers/appliances", "home"),
-    ("fashion", "https://www.amazon.in/gp/bestsellers/apparel", "fashion"),
-    ("shoes", "https://www.amazon.in/gp/bestsellers/shoes", "fashion"),
+    ("computers", "https://www.amazon.in/gp/bestsellers/computers", "laptops"),
 ]
 
 def fetch_amazon_movers_and_shakers(min_discount: int = 20) -> List[Deal]:

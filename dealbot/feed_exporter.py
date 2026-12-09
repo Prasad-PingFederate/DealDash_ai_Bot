@@ -36,7 +36,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from dealbot.models import parse_rupees
-from dealbot.profit_ranker import calculate_epc_score, get_category_commission_rate
+from dealbot.profit_ranker import (
+    calculate_epc_score,
+    get_category_commission_rate,
+    is_zero_commission_item,
+)
 
 logger = logging.getLogger("dealbot.feed_exporter")
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -63,13 +67,14 @@ def extract_clean_asin(raw_id: Optional[str], url: Optional[str] = None) -> str:
 def build_canonical_affiliate_url(asin: str, raw_url: Optional[str] = None) -> str:
     """Build standardized Amazon India affiliate URL with the default partner tag."""
     tag = (
-        os.getenv("AMAZON_AFFILIATE_TAG")
+        os.getenv("AMAZON_TAG")
+        or os.getenv("AMAZON_AFFILIATE_TAG")
         or os.getenv("AMAZON_PARTNER_TAG")
         or "dammaiprasad-21"
     ).strip()
 
     if asin and len(asin) == 10 and asin.isalnum():
-        return f"https://www.amazon.in/dp/{asin}?tag={tag}"
+        return f"https://www.amazon.in/dp/{asin}?tag={tag}&linkCode=ll1"
 
     if raw_url and "tag=" in raw_url:
         return raw_url
@@ -324,28 +329,60 @@ def export_feeds(
     raw_deals = load_raw_active_deals(actual_db_path, data_dir)
     logger.info("Found %d raw active deal candidates to canonicalize.", len(raw_deals))
 
+    from dealbot.main import is_zero_commission_phone
+
     canonical_deals: List[Dict[str, Any]] = []
     seen_asins = set()
+    skipped_unpayable = 0
 
     for d in raw_deals:
+        if d.get("expired") or d.get("price_spiked"):
+            continue
+        status_val = str(d.get("status") or "active").strip().lower()
+        if status_val not in ("active", "", "none"):
+            continue
+
+        title_raw = str(d.get("title") or "")
+        cat_raw = str(d.get("category") or "")
+        if is_zero_commission_phone(title_raw, cat_raw) or is_zero_commission_item(title_raw, cat_raw):
+            skipped_unpayable += 1
+            continue
+
         cd = transform_to_canonical_deal(d, now_utc)
         asin = cd["asin"]
-        if asin and asin not in seen_asins and cd["effective_price"] > 0:
+        if asin and asin not in seen_asins and cd["effective_price"] > 0 and cd["commission_rate"] > 0:
             seen_asins.add(asin)
             canonical_deals.append(cd)
+
+    if skipped_unpayable:
+        logger.info("Filtered %d zero-commission deal(s) from canonical feeds.", skipped_unpayable)
 
     # 1. Sort all deals by epc_score descending
     canonical_deals.sort(key=lambda x: x["epc_score"], reverse=True)
 
     # 2. Extract video queue: top 3 highest-EPC deals from last 24h with effective_price >= 499 & rating >= 4.0
+    # Prefer real product photos (not fallback /images/P/ placeholders) so LeadForge-Video renders crisp Reels
+    def _has_real_image(item: Dict[str, Any]) -> bool:
+        img = str(item.get("image_url") or "")
+        return bool(img.startswith("http") and "/images/P/" not in img)
+
     video_eligible_deals = [d for d in canonical_deals if d["video_eligible"]]
+    video_eligible_deals.sort(
+        key=lambda x: (_has_real_image(x), x["epc_score"], x["expected_commission"]),
+        reverse=True,
+    )
 
     # Fallback if fewer than 3 deals are strictly within 24h: pick top EPC deals with price >= 499
     if len(video_eligible_deals) < 3:
+        existing_video_asins = {v["asin"] for v in video_eligible_deals}
         price_eligible = [
             d for d in canonical_deals
-            if d["effective_price"] >= 499.0 and d["asin"] not in {v["asin"] for v in video_eligible_deals}
+            if d["effective_price"] >= 499.0 and d["asin"] not in existing_video_asins
         ]
+        price_eligible.sort(
+            key=lambda x: (_has_real_image(x), x["epc_score"], x["expected_commission"]),
+            reverse=True,
+        )
         video_eligible_deals.extend(price_eligible)
 
     # Take strictly top 3 and ensure video_eligible is explicitly True

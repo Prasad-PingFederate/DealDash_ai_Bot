@@ -31,8 +31,17 @@ class CommunityChannelScraper(BaseDealScraper):
         super().__init__(name="community", enabled=enabled)
 
         # Configurable public Telegram deal channels (channel handles without @)
-        raw_channels = os.getenv("COMMUNITY_DEAL_CHANNELS", "Flash_Deals_Flipkart_Amazon,lootdealsindia")
-        self.telegram_channels = [c.strip().lstrip("@") for c in raw_channels.split(",") if c.strip()]
+        # Never scrape our own channel to avoid self-click loops and re-ingesting our own posts.
+        own_channels = {"flash_deals_flipkart_amazon"}
+        own_chat = os.getenv("TELEGRAM_CHAT_ID", "").strip().lstrip("@").lower()
+        if own_chat and not own_chat.startswith("-"):
+            own_channels.add(own_chat)
+        raw_channels = os.getenv("COMMUNITY_DEAL_CHANNELS", "lootdealsindia")
+        self.telegram_channels = [
+            c.strip().lstrip("@")
+            for c in raw_channels.split(",")
+            if c.strip() and c.strip().lstrip("@").lower() not in own_channels
+        ]
 
     def scrape(self, min_discount: int = 20) -> List[Deal]:
         deals: List[Deal] = []
@@ -70,8 +79,18 @@ class CommunityChannelScraper(BaseDealScraper):
             if not found_urls:
                 continue
 
+            own_tag = (
+                os.getenv("AMAZON_TAG")
+                or os.getenv("AMAZON_AFFILIATE_TAG")
+                or os.getenv("AMAZON_PARTNER_TAG")
+                or "dammaiprasad-21"
+            ).strip().lower()
+
             for raw_url in found_urls[:2]:  # Max 2 URLs per message
                 raw_url_lower = raw_url.lower()
+                # Never click our own website or our own affiliate links
+                if "bharatbazaro.com" in raw_url_lower or (own_tag and f"tag={own_tag}" in raw_url_lower):
+                    continue
                 # Focus on shopping and shortener domains
                 if not any(d in raw_url_lower for d in (
                     "amazon", "amzn.to", "amzn.in", "flipkart", "fkrt.it", "myntra", "ajio", "croma", "tatacliq", "bit.ly"
@@ -80,6 +99,8 @@ class CommunityChannelScraper(BaseDealScraper):
 
                 # Unshorten with SSRF guard and strip competitor tags (fast timeout)
                 unshortened = unshorten_url(raw_url, timeout=3)
+                if "bharatbazaro.com" in unshortened.lower():
+                    continue
                 if unshortened in seen_urls:
                     continue
                 seen_urls.add(unshortened)

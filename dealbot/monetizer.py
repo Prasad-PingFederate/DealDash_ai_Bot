@@ -603,9 +603,21 @@ def monetize_url(
     subid_agg = custom_subid or build_subid(channel=channel, category=category, deal_id=deal_id, network="aggregator")
     encoded_target = urllib.parse.quote(clean_url, safe="")
 
-    # 7a. Cuelinks
+    # 7a. Cuelinks (strictly guard unapproved channel 341273 against cuelinks.com/broken-links)
     cuelinks_pub_id = os.getenv("CUELINKS_PUB_ID", "").strip()
-    if cuelinks_pub_id:
+    cuelinks_approved_env = os.getenv("CUELINKS_CHANNEL_APPROVED", "").strip().lower()
+    if cuelinks_approved_env in ("false", "0", "no"):
+        cuelinks_allowed = False
+    elif cuelinks_pub_id == "341273" and cuelinks_approved_env not in ("true", "1", "yes"):
+        cuelinks_allowed = False
+        logger.warning(
+            "[Monetization Guard] Cuelinks channel 341273 is not approved yet "
+            "(set CUELINKS_CHANNEL_APPROVED=true once approved). Skipping linksredirect.com."
+        )
+    else:
+        cuelinks_allowed = bool(cuelinks_pub_id)
+
+    if cuelinks_pub_id and cuelinks_allowed:
         cuelinks_url = (
             f"https://linksredirect.com/?cid={cuelinks_pub_id}&subid={subid_agg}&url={encoded_target}"
         )

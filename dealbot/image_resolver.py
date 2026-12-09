@@ -340,7 +340,7 @@ def resolve_deal_images(deals: List[Dict[str, Any]], root_dir: Optional[Path] = 
         key=lambda x: (
             1 if x.get("is_fresh", True) else 0,
             x.get("last_verified_at_epoch") or x.get("posted_at_epoch") or x.get("updated_at") or 0,
-            1 if x.get("image_url") and not is_dummy_pixel(x.get("image_url"), timeout=1.0) else 0,
+            1 if x.get("image_url") and "/images/P/" not in str(x.get("image_url")) else 0,
             x.get("score") or x.get("trending_score") or 0,
         ),
         reverse=True

@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 import {
@@ -15,6 +15,7 @@ import {
 import { configuredChannels, deliverDeal, secretsFromEnv, type Secrets } from "../src/lib/social-post.ts";
 
 const HISTORY_PATH = resolve(process.cwd(), "out/posted.json");
+const LOCAL_FEED_PATH = resolve(process.cwd(), "data/live_deals.json");
 
 function readHistory(path: string): History {
   try {
@@ -23,6 +24,29 @@ function readHistory(path: string): History {
   } catch {
     return { posts: [] };
   }
+}
+
+function saveHistory(history: History, path: string = HISTORY_PATH): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify(history, null, 2));
+}
+
+async function loadDealsFeed(): Promise<Deal[]> {
+  if (existsSync(LOCAL_FEED_PATH)) {
+    try {
+      const local = JSON.parse(readFileSync(LOCAL_FEED_PATH, "utf8")) as unknown;
+      if (Array.isArray(local) && local.length > 0) {
+        return local as Deal[];
+      }
+    } catch {
+      // Fall through to remote feed
+    }
+  }
+  const response = await fetch(FEED_URL, { signal: AbortSignal.timeout(20000) });
+  if (!response.ok) throw new Error(`Feed returned ${response.status}`);
+  const deals = (await response.json()) as Deal[];
+  if (!Array.isArray(deals)) throw new Error("Feed was not a list");
+  return deals;
 }
 
 function slotsToRun(raw: string | undefined, now: Date): SlotId[] {
@@ -97,18 +121,16 @@ export async function runDaily(options: {
 async function main(): Promise<void> {
   const now = new Date();
   const dryRun = process.env.DRY_RUN === "1" || process.env.DRY_RUN === "true";
-  const response = await fetch(FEED_URL, { signal: AbortSignal.timeout(20000) });
-  if (!response.ok) throw new Error(`Feed returned ${response.status}`);
-  const deals = (await response.json()) as Deal[];
-  if (!Array.isArray(deals)) throw new Error("Feed was not a list");
   const history = readHistory(HISTORY_PATH);
+  const deals = await loadDealsFeed();
   const secrets = secretsFromEnv();
   const channels = configuredChannels(secrets);
   if (!dryRun && channels.length === 0 && process.env.GITHUB_ACTIONS === "true") {
     console.error(
       "No channel secrets configured. Add TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET, IG_ACCESS_TOKEN, IG_USER_ID under GitHub Actions secrets. Do not commit them.",
     );
-    /* savePostedBeforeExit */ try { if (typeof saveHistory === 'function') saveHistory(); } catch (_) {} process.exit(1);
+    saveHistory(history);
+    process.exit(1);
   }
   const result = await runDaily({
     deals,
@@ -118,8 +140,7 @@ async function main(): Promise<void> {
     dryRun: dryRun || channels.length === 0,
     history,
   });
-  mkdirSync(dirname(HISTORY_PATH), { recursive: true });
-  writeFileSync(HISTORY_PATH, JSON.stringify(result.history, null, 2));
+  saveHistory(result.history);
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
@@ -127,7 +148,7 @@ async function main(): Promise<void> {
     );
   }
   if (result.failed && !dryRun && channels.length > 0) {
-    /* savePostedBeforeExit */ try { if (typeof saveHistory === 'function') saveHistory(); } catch (_) {}
+    saveHistory(result.history);
     process.exit(1);
   }
 }
@@ -136,6 +157,6 @@ const entry = process.argv[1] ?? "";
 if (entry.endsWith("daily-social.ts")) {
   main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : error);
-    /* savePostedBeforeExit */ try { if (typeof saveHistory === 'function') saveHistory(); } catch (_) {} process.exit(1);
+    process.exit(1);
   });
 }

@@ -2,6 +2,8 @@ import logging
 import os
 import random
 import re
+import time
+import urllib.parse
 from typing import Optional
 import requests
 
@@ -52,19 +54,119 @@ FLIPKART_OOS_INDICATORS = [
 
 OOS_INDICATORS = AMAZON_OOS_INDICATORS
 
+_SELF_CLICK_BLOCKED_HOSTS = {
+    "bharatbazaro.com",
+    "www.bharatbazaro.com",
+    "linksredirect.com",
+    "www.linksredirect.com",
+    "topdeal.app.link",
+    "amzn.to",
+    "fkrt.it",
+    "bit.ly",
+    "tinyurl.com",
+    "cutt.ly",
+    "rb.gy",
+}
+
+_TRACKING_PARAMS_FOR_FETCH = {
+    "tag",
+    "linkcode",
+    "linkid",
+    "ascsubtag",
+    "camp",
+    "creative",
+    "creativeasin",
+    "affid",
+    "affextparam1",
+    "affextparam2",
+    "cid",
+    "subid",
+    "subid1",
+    "subid2",
+    "ref",
+    "ref_",
+    "fbclid",
+    "gclid",
+    "msclkid",
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_term",
+    "utm_content",
+}
+
+_ASIN_PATH_RE = re.compile(r"/(?:dp|gp/product|gp/aw/d|exec/obidos/ASIN|d)/([A-Z0-9]{10})(?:[/?#]|$)", re.IGNORECASE)
+
+
+def is_blocked_self_fetch_url(url: str) -> bool:
+    """Return True if fetching this URL would self-click our own storefront or an affiliate redirector."""
+    if not url:
+        return True
+    try:
+        host = (urllib.parse.urlparse(url).netloc or "").lower().split(":")[0]
+    except Exception:
+        return True
+    if not host:
+        return True
+    return host in _SELF_CLICK_BLOCKED_HOSTS or host.endswith(".bharatbazaro.com")
+
+
+def strip_affiliate_tracking_for_fetch(url: str) -> str:
+    """Strip all affiliate tags and tracking parameters before any bot HTTP fetch.
+
+    Prevents bot stock/price checks from registering fake self-clicks in Amazon Associates
+    or affiliate networks. For Amazon URLs with a valid ASIN, returns a clean canonical
+    `https://{host}/dp/{ASIN}` URL with zero query parameters.
+    """
+    if not url:
+        return ""
+    raw = str(url).strip()
+    try:
+        parsed = urllib.parse.urlparse(raw)
+        host = (parsed.netloc or "").lower()
+        if "amazon." in host:
+            m = _ASIN_PATH_RE.search(parsed.path or "")
+            if m:
+                asin = m.group(1).upper()
+                scheme = parsed.scheme or "https"
+                clean_host = parsed.netloc if parsed.netloc else "www.amazon.in"
+                return f"{scheme}://{clean_host}/dp/{asin}"
+        # Strip tracking parameters while preserving essential variant keys (e.g. Flipkart pid/lid)
+        filtered_qs = [
+            (k, v)
+            for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=False)
+            if k.lower() not in _TRACKING_PARAMS_FOR_FETCH
+            and not k.lower().startswith(("utm_", "pf_rd_", "pd_rd_", "aff"))
+        ]
+        return urllib.parse.urlunparse((
+            parsed.scheme or "https",
+            parsed.netloc,
+            parsed.path,
+            parsed.params,
+            urllib.parse.urlencode(filtered_qs),
+            "",
+        ))
+    except Exception:
+        return raw
+
 
 def inspect_stock(url: str, timeout: int = 8) -> str:
     """
     Return in_stock, out_of_stock, or unknown.
     Positive DOM signal is required for out_of_stock.
     CAPTCHA and soft-blocks strictly return unknown to prevent premature edits.
+    Always strips affiliate tracking parameters before fetching to prevent self-clicks.
     """
     if not url:
         return "out_of_stock"
+    if is_blocked_self_fetch_url(url):
+        logger.debug("Skipping stock check for self/redirector host: %s", url)
+        return "unknown"
+    fetch_url = strip_affiliate_tracking_for_fetch(url)
     try:
         headers = dict(DEFAULT_STOCK_HEADERS)
         headers["User-Agent"] = random.choice(CHROME_USER_AGENTS)
-        resp = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
+        resp = requests.get(fetch_url, headers=headers, timeout=timeout, allow_redirects=True)
         if resp.status_code in [404, 410]:
             return "out_of_stock"
         # Soft blocks, rate limits, or server errors must never trigger false OOS
@@ -270,11 +372,15 @@ def enrich_amazon_deal(url: str, timeout: int = 8) -> dict:
     if not url:
         result["stock_status"] = "out_of_stock"
         return result
+    if is_blocked_self_fetch_url(url):
+        logger.debug("Skipping Amazon enrichment for self/redirector host: %s", url)
+        return result
 
+    fetch_url = strip_affiliate_tracking_for_fetch(url)
     try:
         headers = dict(DEFAULT_STOCK_HEADERS)
         headers["User-Agent"] = random.choice(CHROME_USER_AGENTS)
-        resp = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
+        resp = requests.get(fetch_url, headers=headers, timeout=timeout, allow_redirects=True)
         if resp.status_code in [404, 410]:
             result["stock_status"] = "out_of_stock"
             return result
@@ -582,6 +688,7 @@ def mark_telegram_deal_price_spike(
         payload["caption"] = spike_caption
     else:
         payload["text"] = spike_caption
+        payload["disable_web_page_preview"] = True
 
     try:
         from dealbot.publisher import safe_telegram_post
@@ -624,6 +731,7 @@ def mark_telegram_deal_expired(token: str, chat_id: str, message_id: int, origin
         payload["caption"] = expired_caption
     else:
         payload["text"] = expired_caption
+        payload["disable_web_page_preview"] = True
 
     try:
         from dealbot.publisher import safe_telegram_post
@@ -637,3 +745,83 @@ def mark_telegram_deal_expired(token: str, chat_id: str, message_id: int, origin
     except requests.RequestException as e:
         logger.error(f"Error calling Telegram edit message: {e}")
         return False
+
+
+def reverify_active_deals(
+    store,
+    max_checks: int = 20,
+    sleep_sec: float = 0.5,
+    dry_run: bool = False,
+) -> dict:
+    """Re-verify active Amazon deals in StateStore using clean tag-free URLs (zero affiliate self-clicks).
+
+    Updates last_verified_at for live deals and flags confirmed OOS / >=25% price spikes.
+    """
+    summary = {"checked": 0, "live": 0, "expired": 0, "spiked": 0, "unknown": 0}
+    if store is None or not hasattr(store, "get_recent_active_deals"):
+        return summary
+
+    active_rows = store.get_recent_active_deals(limit=max_checks)
+    if not active_rows:
+        return summary
+
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    for idx, row in enumerate(active_rows[:max_checks]):
+        if idx > 0 and sleep_sec > 0:
+            time.sleep(sleep_sec)
+
+        deal_id = str(row.get("deal_id") or "")
+        canon_id = str(row.get("canonical_product_id") or "")
+        asin = None
+        for candidate in (canon_id, deal_id):
+            m = re.search(r"\b(B0[A-Z0-9]{8}|[A-Z0-9]{10})\b", candidate.replace("amazon:", "").replace("amz-", ""), re.IGNORECASE)
+            if m and len(m.group(1)) == 10:
+                asin = m.group(1).upper()
+                break
+        if not asin:
+            continue
+
+        # Always fetch bare tag-free Amazon URL so zero affiliate clicks are logged
+        clean_url = f"https://www.amazon.in/dp/{asin}"
+        summary["checked"] += 1
+        enrichment = enrich_amazon_deal(clean_url, timeout=8)
+        stock_status = enrichment.get("stock_status", "unknown")
+
+        chat_id = row.get("chat_id")
+        msg_id = row.get("message_id")
+        caption = row.get("caption") or ""
+        posted_price = row.get("price")
+
+        if stock_status == "out_of_stock":
+            consecutive = store.increment_oos_count(deal_id) if hasattr(store, "increment_oos_count") else 2
+            if consecutive >= 2:
+                if not dry_run and token and chat_id and msg_id:
+                    mark_telegram_deal_expired(token, chat_id, msg_id, caption)
+                if hasattr(store, "mark_expired"):
+                    store.mark_expired(deal_id)
+                summary["expired"] += 1
+        elif stock_status == "in_stock":
+            if hasattr(store, "reset_oos_count"):
+                store.reset_oos_count(deal_id)
+            live_price = enrichment.get("effective_price") or enrichment.get("live_price")
+            if live_price and posted_price and posted_price > 0 and live_price >= int(posted_price * 1.25):
+                spikes = store.increment_spike_count(deal_id) if hasattr(store, "increment_spike_count") else 2
+                if spikes >= 2:
+                    if not dry_run and token and chat_id and msg_id:
+                        mark_telegram_deal_price_spike(token, chat_id, msg_id, caption, live_price)
+                    if hasattr(store, "mark_expired"):
+                        store.mark_expired(deal_id)
+                    summary["spiked"] += 1
+                    continue
+            else:
+                if hasattr(store, "reset_spike_count"):
+                    store.reset_spike_count(deal_id)
+                if hasattr(store, "touch_checked"):
+                    store.touch_checked(deal_id)
+                summary["live"] += 1
+        else:
+            if hasattr(store, "touch_checked"):
+                store.touch_checked(deal_id)
+            summary["unknown"] += 1
+
+    return summary

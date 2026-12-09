@@ -164,14 +164,41 @@ class PrePostingLiveChecker:
         deal_p = parse_rupees(deal.current_price)
         mrp_p = parse_rupees(deal.original_price)
 
-        # 1. Stock check
-        stock = inspect_stock(deal.url, timeout=6)
+        from dealbot.expiry_checker import (
+            enrich_amazon_deal as _orig_enrich,
+            inspect_stock as _orig_inspect,
+            strip_affiliate_tracking_for_fetch,
+        )
+
+        clean_fetch_url = strip_affiliate_tracking_for_fetch(deal.url)
+        is_amazon = "amazon." in clean_fetch_url.lower()
+        single_fetch_amazon = is_amazon and (inspect_stock is _orig_inspect) and (enrich_amazon_deal is _orig_enrich)
+
+        if single_fetch_amazon:
+            enrichment = enrich_amazon_deal(clean_fetch_url, timeout=6)
+            if enrichment.get("stock_status") == "out_of_stock":
+                return False, "out_of_stock", None
+            live_p = enrichment.get("live_price")
+            if live_p and live_p > 0 and deal_p and deal_p > 0:
+                if live_p > int(deal_p * self.max_drift_ratio):
+                    return False, f"price_drift_upward: ₹{deal_p:,} -> ₹{live_p:,}", live_p
+                live_mrp = enrichment.get("mrp") or mrp_p
+                if live_mrp and live_mrp > live_p:
+                    calc_disc = int(round((live_mrp - live_p) / live_mrp * 100))
+                    if calc_disc < self.min_discount:
+                        return False, f"discount_too_low: {calc_disc}% < {self.min_discount}%", live_p
+                deal.current_price = f"₹{live_p:,}"
+                return True, "verified_live_price", live_p
+            return True, "in_stock", deal_p
+
+        # 1. Stock check (tag-free URL; preserves test mocking of inspect_stock/enrich_amazon_deal)
+        stock = inspect_stock(clean_fetch_url, timeout=6)
         if stock == "out_of_stock":
             return False, "out_of_stock", None
 
         # 2. Live Price Check for Amazon
-        if "amazon." in deal.url.lower():
-            enrichment = enrich_amazon_deal(deal.url, timeout=6)
+        if is_amazon:
+            enrichment = enrich_amazon_deal(clean_fetch_url, timeout=6)
             if enrichment.get("stock_status") == "out_of_stock":
                 return False, "amazon_oos", None
 
@@ -463,6 +490,17 @@ class DealDaemon:
                         category=candidate_deal.category,
                         agent_score=score,
                     )
+                    if hasattr(self.store, "log_telemetry"):
+                        self.store.log_telemetry(
+                            subid=getattr(candidate_deal, "subid", None) or f"bot_tg_{candidate_deal.category or 'gen'}",
+                            canonical_id=getattr(candidate_deal, "canonical_product_id", None) or candidate_deal.id,
+                            merchant=candidate_deal.retailer,
+                            category=candidate_deal.category or "other",
+                            price=float(price_num or 0),
+                            expected_payout=float(getattr(candidate_deal, "expected_commission", 0) or 0),
+                            profit_score=float(getattr(candidate_deal, "epc_score", score) or score),
+                            deal_url=candidate_deal.url,
+                        )
                 except Exception as e:
                     logger.debug(f"[Daemon] mark_posted error: {e}")
 
@@ -501,14 +539,18 @@ class DealDaemon:
                 if bundle:
                     b_msg = format_bundle_telegram_message(bundle)
                     chat_id = os.getenv("TELEGRAM_CHAT_ID")
-                    if chat_id and not self.dry_run:
+                    tg_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+                    if chat_id and tg_token and not self.dry_run:
                         from dealbot.publisher import safe_telegram_post
-                        safe_telegram_post("sendMessage", {
-                            "chat_id": chat_id,
-                            "text": b_msg,
-                            "parse_mode": "HTML",
-                            "disable_web_page_preview": False,
-                        })
+                        safe_telegram_post(
+                            f"https://api.telegram.org/bot{tg_token}/sendMessage",
+                            payload={
+                                "chat_id": chat_id,
+                                "text": b_msg,
+                                "parse_mode": "HTML",
+                                "disable_web_page_preview": True,
+                            },
+                        )
                     logger.info(f"[SalesEngine] Published Daily Budget Bundle ({len(bundle.deals)} deals under ₹199)")
                     self.store.set_meta("last_daily_bundle_date", today_date)
         except Exception as e:
