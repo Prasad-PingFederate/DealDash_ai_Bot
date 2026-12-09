@@ -1,7 +1,20 @@
 {
-  "generated_at_ist": "2026-12-09 22:24 IST",
-  "generated_at_epoch": 1796835285,
+  "generated_at_ist": "2026-12-09 23:09 IST",
+  "generated_at_epoch": 1796837997,
   "top_loot_summary": [
+    {
+      "asin": "B0CYQ4M4N5",
+      "title": "Sony Bravia 55 inches 4K Ultra HD Smart LED Google TV KD-55X74L",
+      "effective_price": 52990,
+      "mrp": 99900,
+      "discount_pct": 47,
+      "savings_inr": 46910,
+      "brand": "Sony",
+      "category": "Electronics & Audio",
+      "affiliate_url": "https://www.amazon.in/dp/B0CYQ4M4N5?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B0CYQ4M4N5.html",
+      "coupon_text": null
+    },
     {
       "asin": "B0BC8P3X65",
       "title": "Puma Men Smashic Casual Sneaker Shoes White & Navy",
@@ -53,19 +66,6 @@
       "affiliate_url": "https://www.amazon.in/dp/B008A2796G?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
       "deal_url": "https://bharatbazaro.com/deal/B008A2796G.html",
       "coupon_text": null
-    },
-    {
-      "asin": "B0BF54979B",
-      "title": "Fire-Boltt Ninja Call Pro Plus 1.83 inch Smart Watch with AI Voice Assistant",
-      "effective_price": 1099,
-      "mrp": 9999,
-      "discount_pct": 89,
-      "savings_inr": 8900,
-      "brand": "Fire-Boltt",
-      "category": "Fashion & Footwear",
-      "affiliate_url": "https://www.amazon.in/dp/B0BF54979B?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B0BF54979B.html",
-      "coupon_text": null
     }
   ],
   "best_coupon_deal": null,
@@ -110,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796835264,
-    "last_verified_at_epoch": 1796835264,
-    "last_verified_at_ist": "2026-12-09 22:24 IST",
+    "posted_at_epoch": 1796837965,
+    "last_verified_at_epoch": 1796837965,
+    "last_verified_at_ist": "2026-12-09 23:09 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796835264,
-    "updated_at_ist": "2026-12-09 22:24 IST"
+    "updated_at": 1796837965,
+    "updated_at_ist": "2026-12-09 23:09 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -162,15 +162,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796835264,
-    "last_verified_at_epoch": 1796835264,
-    "last_verified_at_ist": "2026-12-09 22:24 IST",
+    "posted_at_epoch": 1796837965,
+    "last_verified_at_epoch": 1796837965,
+    "last_verified_at_ist": "2026-12-09 23:09 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796835264,
-    "updated_at_ist": "2026-12-09 22:24 IST"
+    "updated_at": 1796837965,
+    "updated_at_ist": "2026-12-09 23:09 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -181,11 +181,11 @@
       "deal_url": "https://bharatbazaro.com/deal/B0CHX1W1XY.html"
     },
     "electronics": {
-      "asin": "B0CYQ4M4N5",
-      "title": "Sony Bravia 55 inches 4K Ultra HD Smart LED Google TV KD-55X74L",
-      "effective_price": 52990,
-      "discount_pct": 47,
-      "deal_url": "https://bharatbazaro.com/deal/B0CYQ4M4N5.html"
+      "asin": "B0BBWH1R8H",
+      "title": "Kingston NV2 1TB M.2 2280 NVMe Internal SSD (PCIe 4.0 Gen 4x4)",
+      "effective_price": 5499,
+      "discount_pct": 48,
+      "deal_url": "https://bharatbazaro.com/deal/B0BBWH1R8H.html"
     },
     "home": {
       "asin": "B08HN6PCDJ",
@@ -202,17 +202,17 @@
       "deal_url": "https://bharatbazaro.com/deal/B0B8NTZ24L.html"
     },
     "grocery": {
-      "asin": "B08WRBG3XX",
-      "title": "Tata Sampann 100% Pure Whole Cashews (Kaju) 500g Value Pack",
-      "effective_price": 449,
-      "discount_pct": 40,
-      "deal_url": "https://bharatbazaro.com/deal/B08WRBG3XX.html"
+      "asin": "B078V5T429",
+      "title": "Plum Green Tea Pore Cleansing Face Wash with Glycolic Acid, 100ml (Pack of 2)",
+      "effective_price": 349,
+      "discount_pct": 49,
+      "deal_url": "https://bharatbazaro.com/deal/B078V5T429.html"
     }
   },
   "market_stats": {
-    "total_deals": 162,
-    "loot_count": 5,
-    "max_discount_pct": 89,
-    "total_savings_inr": 636084
+    "total_deals": 160,
+    "loot_count": 4,
+    "max_discount_pct": 83,
+    "total_savings_inr": 620184
   }
 }
