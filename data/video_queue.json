@@ -12,9 +12,9 @@
     "epc_score": 445.71,
     "rating": 4.3,
     "image_url": "https://m.media-amazon.com/images/P/B0BC8P3X64.jpg",
-    "base_affiliate_url": "https://www.amazon.in/dp/B0BC8P3X64?tag=dammaiprasad-21",
+    "base_affiliate_url": "https://www.amazon.in/dp/B0BC8P3X64?tag=dammaiprasad-21&linkCode=ll1",
     "video_eligible": true,
-    "updated_at": "2026-12-09T04:15:44Z"
+    "updated_at": "2026-12-09T15:50:12Z"
   },
   {
     "asin": "B008A2796G",
@@ -29,9 +29,9 @@
     "epc_score": 273.5,
     "rating": 4.5,
     "image_url": "https://m.media-amazon.com/images/P/B008A2796G.jpg",
-    "base_affiliate_url": "https://www.amazon.in/dp/B008A2796G?tag=dammaiprasad-21",
+    "base_affiliate_url": "https://www.amazon.in/dp/B008A2796G?tag=dammaiprasad-21&linkCode=ll1",
     "video_eligible": true,
-    "updated_at": "2026-12-09T04:15:44Z"
+    "updated_at": "2026-12-09T15:50:12Z"
   },
   {
     "asin": "B0CHX24XGQ",
@@ -46,8 +46,8 @@
     "epc_score": 256.56,
     "rating": 4.3,
     "image_url": "https://m.media-amazon.com/images/P/B0CHX24XGQ.jpg",
-    "base_affiliate_url": "https://www.amazon.in/dp/B0CHX24XGQ?tag=dammaiprasad-21",
+    "base_affiliate_url": "https://www.amazon.in/dp/B0CHX24XGQ?tag=dammaiprasad-21&linkCode=ll1",
     "video_eligible": true,
-    "updated_at": "2026-12-09T04:15:44Z"
+    "updated_at": "2026-12-09T15:50:12Z"
   }
 ]
