@@ -1,7 +1,20 @@
 {
-  "generated_at_ist": "2026-12-09 23:09 IST",
-  "generated_at_epoch": 1796837997,
+  "generated_at_ist": "2026-12-10 12:37 IST",
+  "generated_at_epoch": 1796886447,
   "top_loot_summary": [
+    {
+      "asin": "B08HN6PCDJ",
+      "title": "Philips Digital Air Fryer HD9252/90 (4.1 Litre, 1400W Rapid Air Technology)",
+      "effective_price": 6999,
+      "mrp": 11995,
+      "discount_pct": 42,
+      "savings_inr": 4996,
+      "brand": "Philips",
+      "category": "Home & Kitchen",
+      "affiliate_url": "https://www.amazon.in/dp/B08HN6PCDJ?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B08HN6PCDJ.html",
+      "coupon_text": null
+    },
     {
       "asin": "B0CYQ4M4N5",
       "title": "Sony Bravia 55 inches 4K Ultra HD Smart LED Google TV KD-55X74L",
@@ -53,19 +66,6 @@
       "affiliate_url": "https://www.amazon.in/dp/B09WDP4MMK?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
       "deal_url": "https://bharatbazaro.com/deal/B09WDP4MMK.html",
       "coupon_text": null
-    },
-    {
-      "asin": "B008A2796G",
-      "title": "Fossil Grant Chronograph Dark Brown Leather Strap Mens Watch",
-      "effective_price": 6995,
-      "mrp": 13995,
-      "discount_pct": 50,
-      "savings_inr": 7000,
-      "brand": "Fossil",
-      "category": "Fashion & Footwear",
-      "affiliate_url": "https://www.amazon.in/dp/B008A2796G?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B008A2796G.html",
-      "coupon_text": null
     }
   ],
   "best_coupon_deal": null,
@@ -110,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796837965,
-    "last_verified_at_epoch": 1796837965,
-    "last_verified_at_ist": "2026-12-09 23:09 IST",
+    "posted_at_epoch": 1796886437,
+    "last_verified_at_epoch": 1796886437,
+    "last_verified_at_ist": "2026-12-10 12:37 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796837965,
-    "updated_at_ist": "2026-12-09 23:09 IST"
+    "updated_at": 1796886437,
+    "updated_at_ist": "2026-12-10 12:37 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -162,15 +162,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796837965,
-    "last_verified_at_epoch": 1796837965,
-    "last_verified_at_ist": "2026-12-09 23:09 IST",
+    "posted_at_epoch": 1796886437,
+    "last_verified_at_epoch": 1796886437,
+    "last_verified_at_ist": "2026-12-10 12:37 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796837965,
-    "updated_at_ist": "2026-12-09 23:09 IST"
+    "updated_at": 1796886437,
+    "updated_at_ist": "2026-12-10 12:37 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -181,18 +181,18 @@
       "deal_url": "https://bharatbazaro.com/deal/B0CHX1W1XY.html"
     },
     "electronics": {
-      "asin": "B0BBWH1R8H",
-      "title": "Kingston NV2 1TB M.2 2280 NVMe Internal SSD (PCIe 4.0 Gen 4x4)",
-      "effective_price": 5499,
-      "discount_pct": 48,
-      "deal_url": "https://bharatbazaro.com/deal/B0BBWH1R8H.html"
+      "asin": "B0B25L78CD",
+      "title": "Crucial P3 1TB PCIe 3.0 3D NAND NVMe M.2 SSD up to 3500MB/s",
+      "effective_price": 5299,
+      "discount_pct": 52,
+      "deal_url": "https://bharatbazaro.com/deal/B0B25L78CD.html"
     },
     "home": {
-      "asin": "B08HN6PCDJ",
-      "title": "Philips Digital Air Fryer HD9252/90 (4.1 Litre, 1400W Rapid Air Technology)",
-      "effective_price": 6999,
-      "discount_pct": 42,
-      "deal_url": "https://bharatbazaro.com/deal/B08HN6PCDJ.html"
+      "asin": "B002MPPTB8",
+      "title": "Hawkins Futura Hard Anodised Pressure Cooker 3 Litre with Induction Base",
+      "effective_price": 2499,
+      "discount_pct": 25,
+      "deal_url": "https://bharatbazaro.com/deal/B002MPPTB8.html"
     },
     "fashion": {
       "asin": "B0B8NTZ24L",
@@ -202,17 +202,17 @@
       "deal_url": "https://bharatbazaro.com/deal/B0B8NTZ24L.html"
     },
     "grocery": {
-      "asin": "B078V5T429",
-      "title": "Plum Green Tea Pore Cleansing Face Wash with Glycolic Acid, 100ml (Pack of 2)",
-      "effective_price": 349,
-      "discount_pct": 49,
-      "deal_url": "https://bharatbazaro.com/deal/B078V5T429.html"
+      "asin": "B00B9W3G6Y",
+      "title": "Vaseline Intensive Care Deep Moisture Body Lotion 400ml (Pack of 2 Refill Pack)",
+      "effective_price": 410,
+      "discount_pct": 45,
+      "deal_url": "https://bharatbazaro.com/deal/B00B9W3G6Y.html"
     }
   },
   "market_stats": {
-    "total_deals": 160,
+    "total_deals": 164,
     "loot_count": 4,
     "max_discount_pct": 83,
-    "total_savings_inr": 620184
+    "total_savings_inr": 623279
   }
 }
