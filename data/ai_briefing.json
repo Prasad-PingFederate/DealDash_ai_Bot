@@ -1,7 +1,20 @@
 {
-  "generated_at_ist": "2026-12-10 12:37 IST",
-  "generated_at_epoch": 1796886447,
+  "generated_at_ist": "2026-12-10 13:42 IST",
+  "generated_at_epoch": 1796890340,
   "top_loot_summary": [
+    {
+      "asin": "B0B8NTZ24L",
+      "title": "Puma Unisex Smashic Casual Sneakers (White & Black)",
+      "effective_price": 1899,
+      "mrp": 4499,
+      "discount_pct": 58,
+      "savings_inr": 2600,
+      "brand": "Puma",
+      "category": "Fashion & Footwear",
+      "affiliate_url": "https://www.amazon.in/dp/B0B8NTZ24L?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B0B8NTZ24L.html",
+      "coupon_text": null
+    },
     {
       "asin": "B08HN6PCDJ",
       "title": "Philips Digital Air Fryer HD9252/90 (4.1 Litre, 1400W Rapid Air Technology)",
@@ -53,19 +66,6 @@
       "affiliate_url": "https://www.amazon.in/dp/B091CR2FXY?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
       "deal_url": "https://bharatbazaro.com/deal/B091CR2FXY.html",
       "coupon_text": null
-    },
-    {
-      "asin": "B09WDP4MMK",
-      "title": "Samsung 24-inch FHD Flat IPS Monitor (75Hz, AMD FreeSync, Borderless Design)",
-      "effective_price": 7999,
-      "mrp": 16100,
-      "discount_pct": 50,
-      "savings_inr": 8101,
-      "brand": "Samsung",
-      "category": "Laptops & Computing",
-      "affiliate_url": "https://www.amazon.in/dp/B09WDP4MMK?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B09WDP4MMK.html",
-      "coupon_text": null
     }
   ],
   "best_coupon_deal": null,
@@ -110,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796886437,
-    "last_verified_at_epoch": 1796886437,
-    "last_verified_at_ist": "2026-12-10 12:37 IST",
+    "posted_at_epoch": 1796890330,
+    "last_verified_at_epoch": 1796890330,
+    "last_verified_at_ist": "2026-12-10 13:42 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796886437,
-    "updated_at_ist": "2026-12-10 12:37 IST"
+    "updated_at": 1796890330,
+    "updated_at_ist": "2026-12-10 13:42 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -162,15 +162,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1796886437,
-    "last_verified_at_epoch": 1796886437,
-    "last_verified_at_ist": "2026-12-10 12:37 IST",
+    "posted_at_epoch": 1796890330,
+    "last_verified_at_epoch": 1796890330,
+    "last_verified_at_ist": "2026-12-10 13:42 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1796886437,
-    "updated_at_ist": "2026-12-10 12:37 IST"
+    "updated_at": 1796890330,
+    "updated_at_ist": "2026-12-10 13:42 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -195,23 +195,23 @@
       "deal_url": "https://bharatbazaro.com/deal/B002MPPTB8.html"
     },
     "fashion": {
-      "asin": "B0B8NTZ24L",
-      "title": "Puma Unisex Smashic Casual Sneakers (White & Black)",
-      "effective_price": 1899,
-      "discount_pct": 58,
-      "deal_url": "https://bharatbazaro.com/deal/B0B8NTZ24L.html"
+      "asin": "B08V5Q4X1A",
+      "title": "Nike Mens Revolution 6 Running Shoes (Lightweight & Breathable)",
+      "effective_price": 2499,
+      "discount_pct": 37,
+      "deal_url": "https://bharatbazaro.com/deal/B08V5Q4X1A.html"
     },
     "grocery": {
-      "asin": "B00B9W3G6Y",
-      "title": "Vaseline Intensive Care Deep Moisture Body Lotion 400ml (Pack of 2 Refill Pack)",
-      "effective_price": 410,
-      "discount_pct": 45,
-      "deal_url": "https://bharatbazaro.com/deal/B00B9W3G6Y.html"
+      "asin": "B09WDP4MMZ",
+      "title": "Chemist at Play Underarm Roll-On with 4% Lactic Acid & 1% Mandelic Acid, 40ml (Pack of 2)",
+      "effective_price": 379,
+      "discount_pct": 37,
+      "deal_url": "https://bharatbazaro.com/deal/B09WDP4MMZ.html"
     }
   },
   "market_stats": {
     "total_deals": 164,
-    "loot_count": 4,
+    "loot_count": 5,
     "max_discount_pct": 83,
     "total_savings_inr": 623279
   }
