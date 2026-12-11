@@ -1,13 +1,13 @@
 {
-  "timestamp_ist": "2026-12-10 23:01:30 IST",
-  "timestamp_epoch": 1796923890,
+  "timestamp_ist": "2026-12-12 00:24:12 IST",
+  "timestamp_epoch": 1797015252,
   "overall_status": "DEGRADED",
   "checks": [
     {
       "name": "Gemini API",
       "status": "failed",
       "model": "gemini-2.5-flash",
-      "latency_ms": 279,
+      "latency_ms": 242,
       "detail": "HTTP 404: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer available to new users. "
     },
     {
@@ -21,7 +21,7 @@
       "name": "OpenRouter Fallback",
       "status": "failed",
       "model": "google/gemma-4-26b-a4b-it:free",
-      "latency_ms": 429,
+      "latency_ms": 231,
       "detail": "All candidate models in fallback chain failed"
     },
     {
@@ -35,7 +35,7 @@
       "name": "Deal Discovery Feeds",
       "status": "warning",
       "candidate_count": 0,
-      "latency_ms": 738,
+      "latency_ms": 560,
       "detail": "Feeds reachable but 0 candidates qualified discount filter"
     },
     {
@@ -43,7 +43,7 @@
       "status": "warning",
       "stock_status": "unknown",
       "live_price": "N/A",
-      "latency_ms": 299,
+      "latency_ms": 612,
       "detail": "Status: unknown, Price: \u20b9N/A"
     },
     {
@@ -51,22 +51,22 @@
       "status": "ok",
       "active_deals": 195,
       "integrity": "ok",
-      "latency_ms": 12,
+      "latency_ms": 4,
       "detail": "PRAGMA: ok, Active Deals: 195"
     },
     {
       "name": "BharatBazaro Live",
       "status": "ok",
       "live_deals": 183,
-      "feed_age_min": 493,
-      "latency_ms": 105,
-      "detail": "183 live deals online (synced 493m ago)"
+      "feed_age_min": 55,
+      "latency_ms": 134,
+      "detail": "183 live deals online (synced 55m ago)"
     },
     {
       "name": "Telegram Bot API",
       "status": "ok",
       "bot_username": "DealDash_ai_Bot",
-      "latency_ms": 287,
+      "latency_ms": 467,
       "detail": "@DealDash_ai_Bot -> Flash Deals 24/7"
     }
   ]
