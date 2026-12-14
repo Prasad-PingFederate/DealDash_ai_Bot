@@ -1,13 +1,13 @@
 {
-  "timestamp_ist": "2026-12-13 22:23:22 IST",
-  "timestamp_epoch": 1797180802,
+  "timestamp_ist": "2026-12-14 23:45:33 IST",
+  "timestamp_epoch": 1797272133,
   "overall_status": "DEGRADED",
   "checks": [
     {
       "name": "Gemini API",
       "status": "failed",
       "model": "gemini-2.5-flash",
-      "latency_ms": 109,
+      "latency_ms": 144,
       "detail": "HTTP 404: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer available to new users. "
     },
     {
@@ -21,7 +21,7 @@
       "name": "OpenRouter Fallback",
       "status": "failed",
       "model": "google/gemma-4-26b-a4b-it:free",
-      "latency_ms": 765,
+      "latency_ms": 311,
       "detail": "All candidate models in fallback chain failed"
     },
     {
@@ -35,7 +35,7 @@
       "name": "Deal Discovery Feeds",
       "status": "warning",
       "candidate_count": 0,
-      "latency_ms": 822,
+      "latency_ms": 744,
       "detail": "Feeds reachable but 0 candidates qualified discount filter"
     },
     {
@@ -43,7 +43,7 @@
       "status": "warning",
       "stock_status": "unknown",
       "live_price": "N/A",
-      "latency_ms": 291,
+      "latency_ms": 300,
       "detail": "Status: unknown, Price: \u20b9N/A"
     },
     {
@@ -51,23 +51,22 @@
       "status": "ok",
       "active_deals": 195,
       "integrity": "ok",
-      "latency_ms": 6,
+      "latency_ms": 5,
       "detail": "PRAGMA: ok, Active Deals: 195"
     },
     {
       "name": "BharatBazaro Live",
       "status": "ok",
       "live_deals": 183,
-      "feed_age_min": 115,
-      "latency_ms": 159,
-      "detail": "183 live deals online (synced 115m ago)"
+      "feed_age_min": 761,
+      "latency_ms": 198,
+      "detail": "183 live deals online (synced 761m ago)"
     },
     {
       "name": "Telegram Bot API",
-      "status": "ok",
-      "bot_username": "DealDash_ai_Bot",
-      "latency_ms": 416,
-      "detail": "@DealDash_ai_Bot -> Flash Deals 24/7"
+      "status": "error",
+      "latency_ms": 3933,
+      "detail": "('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))"
     }
   ]
 }
