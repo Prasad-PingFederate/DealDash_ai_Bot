@@ -1,14 +1,14 @@
 {
-  "last_updated_ist": "2026-12-11 08:41 IST",
-  "last_updated_epoch": 1796958691,
-  "total_live_deals": 160,
+  "last_updated_ist": "2026-12-16 20:21 IST",
+  "last_updated_epoch": 1797432676,
+  "total_live_deals": 172,
   "total_all_deals": 172,
-  "fresh_deals_count": 160,
-  "older_deals_count": 12,
-  "loot_count": 3,
-  "coupon_deals_count": 9,
-  "all_time_lows_count": 37,
+  "fresh_deals_count": 172,
+  "older_deals_count": 0,
+  "loot_count": 0,
+  "coupon_deals_count": 10,
+  "all_time_lows_count": 42,
   "max_discount_pct": 89,
-  "total_savings_available": 574983,
+  "total_savings_available": 648665,
   "telegram_url": "https://t.me/Flash_Deals_Flipkart_Amazon"
 }
