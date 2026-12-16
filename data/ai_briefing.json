@@ -1,46 +1,7 @@
 {
-  "generated_at_ist": "2026-12-16 20:21 IST",
-  "generated_at_epoch": 1797432676,
+  "generated_at_ist": "2026-12-16 21:26 IST",
+  "generated_at_epoch": 1797436579,
   "top_loot_summary": [
-    {
-      "asin": "B0CHX1W1XY",
-      "title": "Apple iPhone 15 (128 GB) - Black",
-      "effective_price": 57999,
-      "mrp": 79900,
-      "discount_pct": 27,
-      "savings_inr": 21901,
-      "brand": "Apple",
-      "category": "Mobiles & Accessories",
-      "affiliate_url": "https://www.amazon.in/dp/B0CHX1W1XY?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B0CHX1W1XY.html",
-      "coupon_text": null
-    },
-    {
-      "asin": "B0CX5BM946",
-      "title": "OnePlus Nord CE4 (Dark Chrome, 8GB RAM, 128GB Storage)",
-      "effective_price": 21999,
-      "mrp": 24999,
-      "discount_pct": 12,
-      "savings_inr": 3000,
-      "brand": "Oneplus",
-      "category": "Mobiles & Accessories",
-      "affiliate_url": "https://www.amazon.in/dp/B0CX5BM946?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B0CX5BM946.html",
-      "coupon_text": null
-    },
-    {
-      "asin": "B0CYQ4M4N5",
-      "title": "Sony Bravia 55 inches 4K Ultra HD Smart LED Google TV KD-55X74L",
-      "effective_price": 52990,
-      "mrp": 99900,
-      "discount_pct": 47,
-      "savings_inr": 46910,
-      "brand": "Sony",
-      "category": "Electronics & Audio",
-      "affiliate_url": "https://www.amazon.in/dp/B0CYQ4M4N5?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B0CYQ4M4N5.html",
-      "coupon_text": null
-    },
     {
       "asin": "B091CR2FXY",
       "title": "AGARO Regency Air Fryer 12L 1800W with 9 Preset Menus & Rotisserie",
@@ -52,19 +13,6 @@
       "category": "Home & Kitchen",
       "affiliate_url": "https://www.amazon.in/dp/B091CR2FXY?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
       "deal_url": "https://bharatbazaro.com/deal/B091CR2FXY.html",
-      "coupon_text": null
-    },
-    {
-      "asin": "B01M33555X",
-      "title": "Tresemme Keratin Smooth Shampoo with Argan Oil & Keratin, 1 Litre Mega Pump Bottle",
-      "effective_price": 449,
-      "mrp": 899,
-      "discount_pct": 50,
-      "savings_inr": 450,
-      "brand": "Tresemme",
-      "category": "Home & Kitchen",
-      "affiliate_url": "https://www.amazon.in/dp/B01M33555X?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B01M33555X.html",
       "coupon_text": null
     }
   ],
@@ -110,15 +58,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797432655,
-    "last_verified_at_epoch": 1797432655,
-    "last_verified_at_ist": "2026-12-16 20:20 IST",
+    "posted_at_epoch": 1797436556,
+    "last_verified_at_epoch": 1797436556,
+    "last_verified_at_ist": "2026-12-16 21:25 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797432655,
-    "updated_at_ist": "2026-12-16 20:20 IST"
+    "updated_at": 1797436556,
+    "updated_at_ist": "2026-12-16 21:25 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -162,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797432655,
-    "last_verified_at_epoch": 1797432655,
-    "last_verified_at_ist": "2026-12-16 20:20 IST",
+    "posted_at_epoch": 1797436556,
+    "last_verified_at_epoch": 1797436556,
+    "last_verified_at_ist": "2026-12-16 21:25 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797432655,
-    "updated_at_ist": "2026-12-16 20:20 IST"
+    "updated_at": 1797436556,
+    "updated_at_ist": "2026-12-16 21:25 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -188,11 +136,11 @@
       "deal_url": "https://bharatbazaro.com/deal/B0CYQ4M4N5.html"
     },
     "home": {
-      "asin": "B091CR2FXY",
-      "title": "AGARO Regency Air Fryer 12L 1800W with 9 Preset Menus & Rotisserie",
-      "effective_price": 7499,
-      "discount_pct": 53,
-      "deal_url": "https://bharatbazaro.com/deal/B091CR2FXY.html"
+      "asin": "B08HN6PCDJ",
+      "title": "Philips Digital Air Fryer HD9252/90 (4.1 Litre, 1400W Rapid Air Technology)",
+      "effective_price": 6999,
+      "discount_pct": 42,
+      "deal_url": "https://bharatbazaro.com/deal/B08HN6PCDJ.html"
     },
     "fashion": {
       "asin": "B008A2796G",
@@ -202,16 +150,16 @@
       "deal_url": "https://bharatbazaro.com/deal/B008A2796G.html"
     },
     "grocery": {
-      "asin": "B0863TXGM4",
-      "title": "L'Oreal Paris Extraordinary Clay Purifying & Hydrating Shampoo 1 Litre Mega Pack",
-      "effective_price": 499,
-      "discount_pct": 50,
-      "deal_url": "https://bharatbazaro.com/deal/B0863TXGM4.html"
+      "asin": "B08WRBG3XX",
+      "title": "Tata Sampann 100% Pure Whole Cashews (Kaju) 500g Value Pack",
+      "effective_price": 449,
+      "discount_pct": 40,
+      "deal_url": "https://bharatbazaro.com/deal/B08WRBG3XX.html"
     }
   },
   "market_stats": {
     "total_deals": 172,
-    "loot_count": 0,
+    "loot_count": 1,
     "max_discount_pct": 89,
     "total_savings_inr": 648665
   }
