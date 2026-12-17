@@ -1,6 +1,6 @@
 {
-  "generated_at_ist": "2026-12-17 18:33 IST",
-  "generated_at_epoch": 1797512619,
+  "generated_at_ist": "2026-12-17 22:25 IST",
+  "generated_at_epoch": 1797526536,
   "top_loot_summary": [
     {
       "asin": "B0BBWH1R8H",
@@ -97,15 +97,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797512597,
-    "last_verified_at_epoch": 1797512597,
-    "last_verified_at_ist": "2026-12-17 18:33 IST",
+    "posted_at_epoch": 1797526519,
+    "last_verified_at_epoch": 1797526519,
+    "last_verified_at_ist": "2026-12-17 22:25 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797512597,
-    "updated_at_ist": "2026-12-17 18:33 IST"
+    "updated_at": 1797526519,
+    "updated_at_ist": "2026-12-17 22:25 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -149,15 +149,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797512597,
-    "last_verified_at_epoch": 1797512597,
-    "last_verified_at_ist": "2026-12-17 18:33 IST",
+    "posted_at_epoch": 1797526519,
+    "last_verified_at_epoch": 1797526519,
+    "last_verified_at_ist": "2026-12-17 22:25 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797512597,
-    "updated_at_ist": "2026-12-17 18:33 IST"
+    "updated_at": 1797526519,
+    "updated_at_ist": "2026-12-17 22:25 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -168,38 +168,38 @@
       "deal_url": "https://bharatbazaro.com/deal/B0CHX1W1XY.html"
     },
     "electronics": {
-      "asin": "B0CGM17GYC",
-      "title": "GoPro HERO12 Black Waterproof Action Camera with Front LCD and Touch Screen",
-      "effective_price": 34990,
-      "discount_pct": 22,
-      "deal_url": "https://bharatbazaro.com/deal/B0CGM17GYC.html"
+      "asin": "B083W7V3YB",
+      "title": "Sennheiser HD 450SE Bluetooth 5.0 Wireless Over Ear Headphones with ANC",
+      "effective_price": 6990,
+      "discount_pct": 53,
+      "deal_url": "https://bharatbazaro.com/deal/B083W7V3YB.html"
     },
     "home": {
-      "asin": "B08HN6PCDJ",
-      "title": "Philips Digital Air Fryer HD9252/90 (4.1 Litre, 1400W Rapid Air Technology)",
-      "effective_price": 6999,
-      "discount_pct": 42,
-      "deal_url": "https://bharatbazaro.com/deal/B08HN6PCDJ.html"
+      "asin": "B0BN8H1L7L",
+      "title": "Philips Air Fryer HD9200/90 4.1 Litre Rapid Air Technology with 90% Less Fat Cooking",
+      "effective_price": 5499,
+      "discount_pct": 45,
+      "deal_url": "https://bharatbazaro.com/deal/B0BN8H1L7L.html"
     },
     "fashion": {
-      "asin": "B0B8NTZ24L",
-      "title": "Puma Unisex Smashic Casual Sneakers (White & Black)",
-      "effective_price": 1899,
-      "discount_pct": 58,
-      "deal_url": "https://bharatbazaro.com/deal/B0B8NTZ24L.html"
+      "asin": "B0BC8P3X65",
+      "title": "Puma Men Smashic Casual Sneaker Shoes White & Navy",
+      "effective_price": 1799,
+      "discount_pct": 60,
+      "deal_url": "https://bharatbazaro.com/deal/B0BC8P3X65.html"
     },
     "grocery": {
-      "asin": "B07V2QJ412",
-      "title": "Cetaphil Gentle Skin Cleanser 500ml for Sensitive Skin with Niacinamide",
-      "effective_price": 549,
-      "discount_pct": 23,
-      "deal_url": "https://bharatbazaro.com/deal/B07V2QJ412.html"
+      "asin": "B08XVVPV6A",
+      "title": "Happilo 100% Natural Premium California Almonds 500g Value Pack Pouch",
+      "effective_price": 369,
+      "discount_pct": 47,
+      "deal_url": "https://bharatbazaro.com/deal/B08XVVPV6A.html"
     }
   },
   "market_stats": {
-    "total_deals": 172,
-    "loot_count": 4,
+    "total_deals": 166,
+    "loot_count": 2,
     "max_discount_pct": 89,
-    "total_savings_inr": 648665
+    "total_savings_inr": 631663
   }
 }
