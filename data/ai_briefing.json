@@ -1,7 +1,20 @@
 {
-  "generated_at_ist": "2026-12-17 16:02 IST",
-  "generated_at_epoch": 1797503534,
+  "generated_at_ist": "2026-12-17 17:07 IST",
+  "generated_at_epoch": 1797507458,
   "top_loot_summary": [
+    {
+      "asin": "B0BBWH1R8H",
+      "title": "Kingston NV2 1TB M.2 2280 NVMe Internal SSD (PCIe 4.0 Gen 4x4)",
+      "effective_price": 5499,
+      "mrp": 10500,
+      "discount_pct": 48,
+      "savings_inr": 5001,
+      "brand": "Kingston",
+      "category": "Laptops & Computing",
+      "affiliate_url": "https://www.amazon.in/dp/B0BBWH1R8H?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B0BBWH1R8H.html",
+      "coupon_text": null
+    },
     {
       "asin": "B0CYQ4M4N5",
       "title": "Sony Bravia 55 inches 4K Ultra HD Smart LED Google TV KD-55X74L",
@@ -84,15 +97,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797503509,
-    "last_verified_at_epoch": 1797503509,
-    "last_verified_at_ist": "2026-12-17 16:01 IST",
+    "posted_at_epoch": 1797507420,
+    "last_verified_at_epoch": 1797507420,
+    "last_verified_at_ist": "2026-12-17 17:07 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797503509,
-    "updated_at_ist": "2026-12-17 16:01 IST"
+    "updated_at": 1797507420,
+    "updated_at_ist": "2026-12-17 17:07 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -136,15 +149,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797503509,
-    "last_verified_at_epoch": 1797503509,
-    "last_verified_at_ist": "2026-12-17 16:01 IST",
+    "posted_at_epoch": 1797507420,
+    "last_verified_at_epoch": 1797507420,
+    "last_verified_at_ist": "2026-12-17 17:07 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797503509,
-    "updated_at_ist": "2026-12-17 16:01 IST"
+    "updated_at": 1797507420,
+    "updated_at_ist": "2026-12-17 17:07 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -155,11 +168,11 @@
       "deal_url": "https://bharatbazaro.com/deal/B0CHX1W1XY.html"
     },
     "electronics": {
-      "asin": "B0BBWH1R8H",
-      "title": "Kingston NV2 1TB M.2 2280 NVMe Internal SSD (PCIe 4.0 Gen 4x4)",
-      "effective_price": 5499,
-      "discount_pct": 48,
-      "deal_url": "https://bharatbazaro.com/deal/B0BBWH1R8H.html"
+      "asin": "B0CGM17GYC",
+      "title": "GoPro HERO12 Black Waterproof Action Camera with Front LCD and Touch Screen",
+      "effective_price": 34990,
+      "discount_pct": 22,
+      "deal_url": "https://bharatbazaro.com/deal/B0CGM17GYC.html"
     },
     "home": {
       "asin": "B08HN6PCDJ",
@@ -185,7 +198,7 @@
   },
   "market_stats": {
     "total_deals": 172,
-    "loot_count": 3,
+    "loot_count": 4,
     "max_discount_pct": 89,
     "total_savings_inr": 648665
   }
