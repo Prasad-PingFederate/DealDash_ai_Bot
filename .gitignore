@@ -18,3 +18,4 @@ credentials.json
 *client_secret*.json
 *.pem
 *.key
+.vercel

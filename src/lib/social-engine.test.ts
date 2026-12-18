@@ -142,3 +142,30 @@ test("postTelegram disables web page preview on sendMessage fallback", async () 
   assert.equal(sentBody?.disable_web_page_preview, true);
 });
 
+test("vercel dashboard handler serves HTML and JSON endpoints", async () => {
+  const { default: http } = await import("node:http");
+  const { default: vercelHandler } = await import("../../api/index.mjs");
+  const srv = http.createServer(vercelHandler);
+  await new Promise<void>((resolve) => srv.listen(0, "127.0.0.1", () => resolve()));
+  try {
+    const addr = srv.address();
+    assert.ok(addr && typeof addr === "object");
+    const base = `http://127.0.0.1:${addr.port}`;
+
+    const rootRes = await fetch(`${base}/`);
+    assert.equal(rootRes.status, 200);
+    assert.match(rootRes.headers.get("content-type") ?? "", /text\/html/);
+    assert.match(await rootRes.text(), /DealDash Affiliate Bot/);
+
+    const healthRes = await fetch(`${base}/healthz`);
+    assert.equal(healthRes.status, 200);
+    const healthJson = (await healthRes.json()) as { status?: string; ok?: boolean };
+    assert.ok(healthJson.status || healthJson.ok);
+
+    const notFoundRes = await fetch(`${base}/missing-route-check`);
+    assert.equal(notFoundRes.status, 404);
+  } finally {
+    await new Promise<void>((resolve) => srv.close(() => resolve()));
+  }
+});
+

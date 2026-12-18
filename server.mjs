@@ -1,11 +1,13 @@
 import http from "node:http";
 import { readFileSync, existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildPlan, shouldCapture } from "./src/lib/social-engine.ts";
 
 const HOST = "0.0.0.0";
-const PORT = 3000;
-const ROOT = process.cwd();
+const PORT = Number(process.env.PORT) || 3000;
+const MODULE_DIR = dirname(fileURLToPath(import.meta.url));
+const ROOT = existsSync(resolve(process.cwd(), "data")) ? process.cwd() : MODULE_DIR;
 
 function readJson(relPath, fallback) {
   const full = resolve(ROOT, relPath);
@@ -335,7 +337,7 @@ function renderDashboard() {
 </html>`;
 }
 
-const server = http.createServer((req, res) => {
+export function handleRequest(req, res) {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
   if (url.pathname === "/healthz" || url.pathname === "/api/health") {
@@ -400,8 +402,15 @@ const server = http.createServer((req, res) => {
 
   res.writeHead(404, { "content-type": "application/json; charset=utf-8" });
   res.end(JSON.stringify({ error: "Not found" }));
-});
+}
 
-server.listen(PORT, HOST, () => {
-  console.log(`DealDash dashboard listening on http://${HOST}:${PORT}`);
-});
+export default handleRequest;
+
+const isDirectRun = Boolean(process.argv[1]) && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  const server = http.createServer(handleRequest);
+  server.listen(PORT, HOST, () => {
+    console.log(`DealDash dashboard listening on http://${HOST}:${PORT}`);
+  });
+}

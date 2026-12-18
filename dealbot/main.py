@@ -1,10 +1,37 @@
+import json
 import re
 import logging
 import os
+import sys
 import time
+import types
 from datetime import datetime, timezone, timedelta
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
+from urllib.parse import urlparse
 from dotenv import load_dotenv
+
+
+def _ensure_dealbot_package() -> None:
+    """Allow importing `dealbot.*` when deployed from the `dealbot/` root directory."""
+    if "dealbot" in sys.modules:
+        return
+    pkg_dir = Path(__file__).resolve().parent
+    repo_root = pkg_dir.parent
+    if (repo_root / "dealbot" / "__init__.py").exists():
+        if str(repo_root) not in sys.path:
+            sys.path.insert(0, str(repo_root))
+        return
+    if (pkg_dir / "publisher.py").exists():
+        pkg = types.ModuleType("dealbot")
+        pkg.__path__ = [str(pkg_dir)]
+        pkg.__file__ = str(pkg_dir / "__init__.py")
+        pkg.__package__ = "dealbot"
+        sys.modules["dealbot"] = pkg
+
+
+_ensure_dealbot_package()
+
 from dealbot.publisher import StateStore, price_note_for, send_admin_note, send_telegram_deal
 from dealbot.sources import collect_all_deals
 from dealbot.ai_copywriter import AICopywriter
@@ -818,6 +845,47 @@ def main():
             listen(sleep_sec)
         else:
             time.sleep(sleep_sec)
+
+def build_status_payload(path: str = "/") -> dict:
+    """Return a lightweight health payload without running scraper loops."""
+    return {
+        "ok": True,
+        "service": "dealbot",
+        "status": "healthy",
+        "runtime": "python",
+        "path": path,
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+class handler(BaseHTTPRequestHandler):
+    """HTTP entrypoint for Vercel Python runtime (`main.py:handler`)."""
+
+    def _send_json(self, status_code: int, payload: dict, head_only: bool = False) -> None:
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(status_code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(body)
+
+    def _handle_request(self, head_only: bool = False) -> None:
+        route = urlparse(self.path or "/").path or "/"
+        if route in ("/", "/health", "/healthz", "/api/health", "/api/status", "/main", "/main.py"):
+            self._send_json(200, build_status_payload(route), head_only=head_only)
+            return
+        self._send_json(404, {"ok": False, "error": "Not found", "path": route}, head_only=head_only)
+
+    def do_GET(self) -> None:
+        self._handle_request(head_only=False)
+
+    def do_HEAD(self) -> None:
+        self._handle_request(head_only=True)
+
+    def log_message(self, format: str, *args) -> None:
+        return
+
 
 if __name__ == "__main__":
     main()
