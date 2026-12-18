@@ -2,7 +2,7 @@ import http from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildPlan, shouldCapture } from "./src/lib/social-engine.ts";
+import { buildPlan, shouldCapture } from "./src/lib/social-engine.mjs";
 
 const HOST = "0.0.0.0";
 const PORT = Number(process.env.PORT) || 3000;

@@ -48,12 +48,14 @@ def test_dealbot_handler_routes():
 def test_dealbot_standalone_import_without_repo_root():
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     script = (
-        "import os, sys, pathlib; "
+        "import os, sys, pathlib, importlib.util; "
         "root = pathlib.Path.cwd().parent.resolve(); "
         "sys.path = [p for p in sys.path if p and pathlib.Path(p).resolve() != root]; "
         "sys.path.insert(0, os.getcwd()); "
-        "import main; "
-        "assert hasattr(main, 'handler')"
+        "spec = importlib.util.spec_from_file_location('api_index', pathlib.Path('api/index.py')); "
+        "mod = importlib.util.module_from_spec(spec); "
+        "spec.loader.exec_module(mod); "
+        "assert hasattr(mod, 'handler')"
     )
     proc = subprocess.run(
         [sys.executable, "-c", script],
@@ -77,3 +79,6 @@ def test_root_vercel_config_targets_node_wrapper():
     dealbot_cfg = json.loads((REPO_ROOT / "dealbot" / "vercel.json").read_text(encoding="utf-8"))
     assert dealbot_cfg["framework"] == "python"
     assert dealbot_cfg["buildCommand"] == ""
+    assert dealbot_cfg["outputDirectory"] == "public"
+    assert dealbot_cfg["rewrites"][0]["destination"] == "/api/index"
+    assert (REPO_ROOT / "dealbot" / "api" / "index.py").exists()

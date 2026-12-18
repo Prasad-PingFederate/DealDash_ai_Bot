@@ -872,7 +872,7 @@ class handler(BaseHTTPRequestHandler):
 
     def _handle_request(self, head_only: bool = False) -> None:
         route = urlparse(self.path or "/").path or "/"
-        if route in ("/", "/health", "/healthz", "/api/health", "/api/status", "/main", "/main.py"):
+        if route in ("/", "/health", "/healthz", "/api", "/api/index", "/api/health", "/api/status", "/main", "/main.py"):
             self._send_json(200, build_status_payload(route), head_only=head_only)
             return
         self._send_json(404, {"ok": False, "error": "Not found", "path": route}, head_only=head_only)
