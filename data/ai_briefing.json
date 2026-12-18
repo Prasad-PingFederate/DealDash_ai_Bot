@@ -1,7 +1,20 @@
 {
-  "generated_at_ist": "2026-12-18 19:09 IST",
-  "generated_at_epoch": 1797601157,
+  "generated_at_ist": "2026-12-18 22:00 IST",
+  "generated_at_epoch": 1797611437,
   "top_loot_summary": [
+    {
+      "asin": "B08HN6PCDJ",
+      "title": "Philips Digital Air Fryer HD9252/90 (4.1 Litre, 1400W Rapid Air Technology)",
+      "effective_price": 6999,
+      "mrp": 11995,
+      "discount_pct": 42,
+      "savings_inr": 4996,
+      "brand": "Philips",
+      "category": "Home & Kitchen",
+      "affiliate_url": "https://www.amazon.in/dp/B08HN6PCDJ?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B08HN6PCDJ.html",
+      "coupon_text": null
+    },
     {
       "asin": "B0B25L78CD",
       "title": "Crucial P3 1TB PCIe 3.0 3D NAND NVMe M.2 SSD up to 3500MB/s",
@@ -53,19 +66,6 @@
       "affiliate_url": "https://www.amazon.in/dp/B0BN8H1L7L?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
       "deal_url": "https://bharatbazaro.com/deal/B0BN8H1L7L.html",
       "coupon_text": null
-    },
-    {
-      "asin": "B0BC8P3X65",
-      "title": "Puma Men Smashic Casual Sneaker Shoes White & Navy",
-      "effective_price": 1799,
-      "mrp": 4499,
-      "discount_pct": 60,
-      "savings_inr": 2700,
-      "brand": "Puma",
-      "category": "Fashion & Footwear",
-      "affiliate_url": "https://www.amazon.in/dp/B0BC8P3X65?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B0BC8P3X65.html",
-      "coupon_text": null
     }
   ],
   "best_coupon_deal": null,
@@ -110,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797601128,
-    "last_verified_at_epoch": 1797601128,
-    "last_verified_at_ist": "2026-12-18 19:08 IST",
+    "posted_at_epoch": 1797611423,
+    "last_verified_at_epoch": 1797611423,
+    "last_verified_at_ist": "2026-12-18 22:00 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797601128,
-    "updated_at_ist": "2026-12-18 19:08 IST"
+    "updated_at": 1797611423,
+    "updated_at_ist": "2026-12-18 22:00 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -162,15 +162,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797601128,
-    "last_verified_at_epoch": 1797601128,
-    "last_verified_at_ist": "2026-12-18 19:08 IST",
+    "posted_at_epoch": 1797611423,
+    "last_verified_at_epoch": 1797611423,
+    "last_verified_at_ist": "2026-12-18 22:00 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797601128,
-    "updated_at_ist": "2026-12-18 19:08 IST"
+    "updated_at": 1797611423,
+    "updated_at_ist": "2026-12-18 22:00 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -181,38 +181,38 @@
       "deal_url": "https://bharatbazaro.com/deal/B0CHX1W1XY.html"
     },
     "electronics": {
-      "asin": "B0CGM17GYC",
-      "title": "GoPro HERO12 Black Waterproof Action Camera with Front LCD and Touch Screen",
-      "effective_price": 34990,
-      "discount_pct": 22,
-      "deal_url": "https://bharatbazaro.com/deal/B0CGM17GYC.html"
+      "asin": "B0CYQ4M4N5",
+      "title": "Sony Bravia 55 inches 4K Ultra HD Smart LED Google TV KD-55X74L",
+      "effective_price": 52990,
+      "discount_pct": 47,
+      "deal_url": "https://bharatbazaro.com/deal/B0CYQ4M4N5.html"
     },
     "home": {
-      "asin": "B08HN6PCDJ",
-      "title": "Philips Digital Air Fryer HD9252/90 (4.1 Litre, 1400W Rapid Air Technology)",
-      "effective_price": 6999,
-      "discount_pct": 42,
-      "deal_url": "https://bharatbazaro.com/deal/B08HN6PCDJ.html"
+      "asin": "B002MPPTB8",
+      "title": "Hawkins Futura Hard Anodised Pressure Cooker 3 Litre with Induction Base",
+      "effective_price": 2499,
+      "discount_pct": 25,
+      "deal_url": "https://bharatbazaro.com/deal/B002MPPTB8.html"
     },
     "fashion": {
-      "asin": "B0BF54979B",
-      "title": "Fire-Boltt Ninja Call Pro Plus 1.83 inch Smart Watch with AI Voice Assistant",
-      "effective_price": 1099,
-      "discount_pct": 89,
-      "deal_url": "https://bharatbazaro.com/deal/B0BF54979B.html"
+      "asin": "B08V5Q4X1A",
+      "title": "Nike Mens Revolution 6 Running Shoes (Lightweight & Breathable)",
+      "effective_price": 2499,
+      "discount_pct": 37,
+      "deal_url": "https://bharatbazaro.com/deal/B08V5Q4X1A.html"
     },
     "grocery": {
-      "asin": "B09WDP4MMZ",
-      "title": "Chemist at Play Underarm Roll-On with 4% Lactic Acid & 1% Mandelic Acid, 40ml (Pack of 2)",
-      "effective_price": 379,
-      "discount_pct": 37,
-      "deal_url": "https://bharatbazaro.com/deal/B09WDP4MMZ.html"
+      "asin": "B07V2QJ412",
+      "title": "Cetaphil Gentle Skin Cleanser 500ml for Sensitive Skin with Niacinamide",
+      "effective_price": 549,
+      "discount_pct": 23,
+      "deal_url": "https://bharatbazaro.com/deal/B07V2QJ412.html"
     }
   },
   "market_stats": {
-    "total_deals": 162,
-    "loot_count": 5,
+    "total_deals": 169,
+    "loot_count": 6,
     "max_discount_pct": 89,
-    "total_savings_inr": 579152
+    "total_savings_inr": 643064
   }
 }
