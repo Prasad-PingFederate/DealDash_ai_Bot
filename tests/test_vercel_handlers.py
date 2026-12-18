@@ -78,4 +78,4 @@ def test_root_vercel_config_targets_node_wrapper():
 
     dealbot_cfg = json.loads((REPO_ROOT / "dealbot" / "vercel.json").read_text(encoding="utf-8"))
     assert dealbot_cfg["framework"] == "python"
-    assert dealbot_cfg["buildCommand"] == ""
+    assert "buildCommand" not in dealbot_cfg
