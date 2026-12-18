@@ -5,7 +5,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/index.mjs": {
-      "includeFiles": "data/**"
+      "includeFiles": "{data,src}/**"
     }
   },
   "rewrites": [

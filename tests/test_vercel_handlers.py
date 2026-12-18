@@ -70,5 +70,10 @@ def test_root_vercel_config_targets_node_wrapper():
     cfg = json.loads((REPO_ROOT / "vercel.json").read_text(encoding="utf-8"))
     assert cfg["framework"] is None
     assert "api/index.mjs" in cfg["functions"]
+    assert "src" in cfg["functions"]["api/index.mjs"]["includeFiles"]
     assert (REPO_ROOT / "api" / "index.mjs").exists()
     assert (REPO_ROOT / ".vercelignore").exists()
+
+    dealbot_cfg = json.loads((REPO_ROOT / "dealbot" / "vercel.json").read_text(encoding="utf-8"))
+    assert dealbot_cfg["framework"] == "python"
+    assert dealbot_cfg["buildCommand"] == ""
