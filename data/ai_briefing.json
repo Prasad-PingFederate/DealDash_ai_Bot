@@ -1,6 +1,6 @@
 {
-  "generated_at_ist": "2026-12-20 17:25 IST",
-  "generated_at_epoch": 1797767709,
+  "generated_at_ist": "2026-12-20 21:20 IST",
+  "generated_at_epoch": 1797781810,
   "top_loot_summary": [
     {
       "asin": "B0BN8H1L7L",
@@ -110,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797767700,
-    "last_verified_at_epoch": 1797767700,
-    "last_verified_at_ist": "2026-12-20 17:25 IST",
+    "posted_at_epoch": 1797781784,
+    "last_verified_at_epoch": 1797781784,
+    "last_verified_at_ist": "2026-12-20 21:19 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797767700,
-    "updated_at_ist": "2026-12-20 17:25 IST"
+    "updated_at": 1797781784,
+    "updated_at_ist": "2026-12-20 21:19 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -162,15 +162,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797767700,
-    "last_verified_at_epoch": 1797767700,
-    "last_verified_at_ist": "2026-12-20 17:25 IST",
+    "posted_at_epoch": 1797781784,
+    "last_verified_at_epoch": 1797781784,
+    "last_verified_at_ist": "2026-12-20 21:19 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797767700,
-    "updated_at_ist": "2026-12-20 17:25 IST"
+    "updated_at": 1797781784,
+    "updated_at_ist": "2026-12-20 21:19 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -181,11 +181,11 @@
       "deal_url": "https://bharatbazaro.com/deal/B0CHX1W1XY.html"
     },
     "electronics": {
-      "asin": "B0CGM17GYC",
-      "title": "GoPro HERO12 Black Waterproof Action Camera with Front LCD and Touch Screen",
-      "effective_price": 34990,
-      "discount_pct": 22,
-      "deal_url": "https://bharatbazaro.com/deal/B0CGM17GYC.html"
+      "asin": "B083W7V3YB",
+      "title": "Sennheiser HD 450SE Bluetooth 5.0 Wireless Over Ear Headphones with ANC",
+      "effective_price": 6990,
+      "discount_pct": 53,
+      "deal_url": "https://bharatbazaro.com/deal/B083W7V3YB.html"
     },
     "home": {
       "asin": "B0BDJ6ZPH3",
@@ -195,24 +195,24 @@
       "deal_url": "https://bharatbazaro.com/deal/B0BDJ6ZPH3.html"
     },
     "fashion": {
-      "asin": "B08V5Q4X1C",
-      "title": "Asics Mens Gel-Contend 8 Running Shoes with AmpliFoam Cushioning",
-      "effective_price": 2999,
-      "discount_pct": 40,
-      "deal_url": "https://bharatbazaro.com/deal/B08V5Q4X1C.html"
+      "asin": "B0BC8P3X65",
+      "title": "Puma Men Smashic Casual Sneaker Shoes White & Navy",
+      "effective_price": 1799,
+      "discount_pct": 60,
+      "deal_url": "https://bharatbazaro.com/deal/B0BC8P3X65.html"
     },
     "grocery": {
-      "asin": "B000LAKYX9",
-      "title": "Listerine Cool Mint Mouthwash Liquid 500ml (Pack of 2 Twin Pack Value)",
-      "effective_price": 359,
-      "discount_pct": 35,
-      "deal_url": "https://bharatbazaro.com/deal/B000LAKYX9.html"
+      "asin": "B017S8S620",
+      "title": "Pears Pure & Gentle Bathing Bar Soap with 98% Pure Glycerin, 125g (Pack of 8)",
+      "effective_price": 375,
+      "discount_pct": 41,
+      "deal_url": "https://bharatbazaro.com/deal/B017S8S620.html"
     }
   },
   "market_stats": {
-    "total_deals": 158,
-    "loot_count": 2,
+    "total_deals": 160,
+    "loot_count": 1,
     "max_discount_pct": 89,
-    "total_savings_inr": 570356
+    "total_savings_inr": 578751
   }
 }
