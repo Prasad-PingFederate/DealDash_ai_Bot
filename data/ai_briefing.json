@@ -1,6 +1,6 @@
 {
-  "generated_at_ist": "2026-12-20 16:20 IST",
-  "generated_at_epoch": 1797763810,
+  "generated_at_ist": "2026-12-20 17:25 IST",
+  "generated_at_epoch": 1797767709,
   "top_loot_summary": [
     {
       "asin": "B0BN8H1L7L",
@@ -110,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797763800,
-    "last_verified_at_epoch": 1797763800,
-    "last_verified_at_ist": "2026-12-20 16:20 IST",
+    "posted_at_epoch": 1797767700,
+    "last_verified_at_epoch": 1797767700,
+    "last_verified_at_ist": "2026-12-20 17:25 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797763800,
-    "updated_at_ist": "2026-12-20 16:20 IST"
+    "updated_at": 1797767700,
+    "updated_at_ist": "2026-12-20 17:25 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -162,15 +162,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797763800,
-    "last_verified_at_epoch": 1797763800,
-    "last_verified_at_ist": "2026-12-20 16:20 IST",
+    "posted_at_epoch": 1797767700,
+    "last_verified_at_epoch": 1797767700,
+    "last_verified_at_ist": "2026-12-20 17:25 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797763800,
-    "updated_at_ist": "2026-12-20 16:20 IST"
+    "updated_at": 1797767700,
+    "updated_at_ist": "2026-12-20 17:25 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -181,38 +181,38 @@
       "deal_url": "https://bharatbazaro.com/deal/B0CHX1W1XY.html"
     },
     "electronics": {
-      "asin": "B09C63T5V3",
-      "title": "Sony WF-C500 Truly Wireless Bluetooth Earbuds (20H Battery, IPX4)",
-      "effective_price": 3990,
-      "discount_pct": 56,
-      "deal_url": "https://bharatbazaro.com/deal/B09C63T5V3.html"
+      "asin": "B0CGM17GYC",
+      "title": "GoPro HERO12 Black Waterproof Action Camera with Front LCD and Touch Screen",
+      "effective_price": 34990,
+      "discount_pct": 22,
+      "deal_url": "https://bharatbazaro.com/deal/B0CGM17GYC.html"
     },
     "home": {
-      "asin": "B002MPPTB8",
-      "title": "Hawkins Futura Hard Anodised Pressure Cooker 3 Litre with Induction Base",
-      "effective_price": 2499,
-      "discount_pct": 25,
-      "deal_url": "https://bharatbazaro.com/deal/B002MPPTB8.html"
+      "asin": "B0BDJ6ZPH3",
+      "title": "Havells Instanio 3-Litre Instant Water Heater Geyser with LED Indicator",
+      "effective_price": 3199,
+      "discount_pct": 47,
+      "deal_url": "https://bharatbazaro.com/deal/B0BDJ6ZPH3.html"
     },
     "fashion": {
-      "asin": "B08V5Q4X1A",
-      "title": "Nike Mens Revolution 6 Running Shoes (Lightweight & Breathable)",
-      "effective_price": 2499,
-      "discount_pct": 37,
-      "deal_url": "https://bharatbazaro.com/deal/B08V5Q4X1A.html"
+      "asin": "B08V5Q4X1C",
+      "title": "Asics Mens Gel-Contend 8 Running Shoes with AmpliFoam Cushioning",
+      "effective_price": 2999,
+      "discount_pct": 40,
+      "deal_url": "https://bharatbazaro.com/deal/B08V5Q4X1C.html"
     },
     "grocery": {
-      "asin": "B00B9W3G6W",
-      "title": "L'Oreal Paris Extraordinary Oil Hair Serum 100ml for Dry and Frizzy Hair",
-      "effective_price": 449,
-      "discount_pct": 36,
-      "deal_url": "https://bharatbazaro.com/deal/B00B9W3G6W.html"
+      "asin": "B000LAKYX9",
+      "title": "Listerine Cool Mint Mouthwash Liquid 500ml (Pack of 2 Twin Pack Value)",
+      "effective_price": 359,
+      "discount_pct": 35,
+      "deal_url": "https://bharatbazaro.com/deal/B000LAKYX9.html"
     }
   },
   "market_stats": {
-    "total_deals": 160,
-    "loot_count": 3,
+    "total_deals": 158,
+    "loot_count": 2,
     "max_discount_pct": 89,
-    "total_savings_inr": 616748
+    "total_savings_inr": 570356
   }
 }
