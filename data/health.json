@@ -1,13 +1,13 @@
 {
-  "timestamp_ist": "2026-12-19 14:18:15 IST",
-  "timestamp_epoch": 1797670095,
+  "timestamp_ist": "2026-12-20 14:24:25 IST",
+  "timestamp_epoch": 1797756865,
   "overall_status": "DEGRADED",
   "checks": [
     {
       "name": "Gemini API",
       "status": "failed",
       "model": "gemini-2.5-flash",
-      "latency_ms": 127,
+      "latency_ms": 108,
       "detail": "HTTP 404: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer available to new users. "
     },
     {
@@ -21,7 +21,7 @@
       "name": "OpenRouter Fallback",
       "status": "failed",
       "model": "google/gemma-4-26b-a4b-it:free",
-      "latency_ms": 240,
+      "latency_ms": 287,
       "detail": "All candidate models in fallback chain failed"
     },
     {
@@ -35,38 +35,38 @@
       "name": "Deal Discovery Feeds",
       "status": "warning",
       "candidate_count": 0,
-      "latency_ms": 562,
+      "latency_ms": 497,
       "detail": "Feeds reachable but 0 candidates qualified discount filter"
     },
     {
       "name": "Amazon.in Scraper",
       "status": "warning",
       "stock_status": "unknown",
-      "live_price": "N/A",
-      "latency_ms": 213,
-      "detail": "Status: unknown, Price: \u20b9N/A"
+      "live_price": "\u20b94,455",
+      "latency_ms": 2753,
+      "detail": "Status: unknown, Price: \u20b94455"
     },
     {
       "name": "SQLite Integrity",
       "status": "ok",
-      "active_deals": 187,
+      "active_deals": 184,
       "integrity": "ok",
       "latency_ms": 5,
-      "detail": "PRAGMA: ok, Active Deals: 187"
+      "detail": "PRAGMA: ok, Active Deals: 184"
     },
     {
       "name": "BharatBazaro Live",
       "status": "ok",
       "live_deals": 183,
-      "feed_age_min": 7,
-      "latency_ms": 70,
-      "detail": "183 live deals online (synced 7m ago)"
+      "feed_age_min": 191,
+      "latency_ms": 96,
+      "detail": "183 live deals online (synced 191m ago)"
     },
     {
       "name": "Telegram Bot API",
       "status": "ok",
       "bot_username": "DealDash_ai_Bot",
-      "latency_ms": 300,
+      "latency_ms": 332,
       "detail": "@DealDash_ai_Bot -> Flash Deals 24/7"
     }
   ]
