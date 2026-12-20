@@ -1,11 +1,11 @@
 # 🧠 Autonomous DealDash AI Growth & Strategy Digest
-*Generated on: 2026-12-13 17:26 UTC | Powered by: Gemini AI*
+*Generated on: 2026-12-20 09:14 UTC | Powered by: Gemini AI*
 
 ---
 
 ### 1. 📊 Executive Performance Audit
-- Total Deals: 196 | Active: 195 | Expired: 1
-- Last 24 Hours: 0 posts
+- Total Deals: 198 | Active: 184 | Expired: 14
+- Last 24 Hours: 12 posts
 - Discount Quality: Good average margin across active inventory.
 
 ### 2. 🎯 Recommendations
