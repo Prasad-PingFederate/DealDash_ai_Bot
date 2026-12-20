@@ -1,6 +1,6 @@
 {
-  "generated_at_ist": "2026-12-19 23:19 IST",
-  "generated_at_epoch": 1797702563,
+  "generated_at_ist": "2026-12-20 15:15 IST",
+  "generated_at_epoch": 1797759928,
   "top_loot_summary": [
     {
       "asin": "B0BBWH1R8H",
@@ -91,7 +91,7 @@
     "rating": 4.5,
     "review_count": 89000,
     "score": 75,
-    "buy_confidence": 95,
+    "buy_confidence": 99,
     "price_context": "normal",
     "historical_min": null,
     "historical_avg": null,
@@ -110,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797702540,
-    "last_verified_at_epoch": 1797702540,
-    "last_verified_at_ist": "2026-12-19 23:19 IST",
+    "posted_at_epoch": 1797759905,
+    "last_verified_at_epoch": 1797759905,
+    "last_verified_at_ist": "2026-12-20 15:15 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797702540,
-    "updated_at_ist": "2026-12-19 23:19 IST"
+    "updated_at": 1797759905,
+    "updated_at_ist": "2026-12-20 15:15 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -162,15 +162,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797702540,
-    "last_verified_at_epoch": 1797702540,
-    "last_verified_at_ist": "2026-12-19 23:19 IST",
+    "posted_at_epoch": 1797759905,
+    "last_verified_at_epoch": 1797759905,
+    "last_verified_at_ist": "2026-12-20 15:15 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797702540,
-    "updated_at_ist": "2026-12-19 23:19 IST"
+    "updated_at": 1797759905,
+    "updated_at_ist": "2026-12-20 15:15 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -188,11 +188,11 @@
       "deal_url": "https://bharatbazaro.com/deal/B0CGM17GYC.html"
     },
     "home": {
-      "asin": "B002MPPTB8",
-      "title": "Hawkins Futura Hard Anodised Pressure Cooker 3 Litre with Induction Base",
-      "effective_price": 2499,
-      "discount_pct": 25,
-      "deal_url": "https://bharatbazaro.com/deal/B002MPPTB8.html"
+      "asin": "B0BN8H1L7L",
+      "title": "Philips Air Fryer HD9200/90 4.1 Litre Rapid Air Technology with 90% Less Fat Cooking",
+      "effective_price": 5499,
+      "discount_pct": 45,
+      "deal_url": "https://bharatbazaro.com/deal/B0BN8H1L7L.html"
     },
     "fashion": {
       "asin": "B08V5Q4X1A",
@@ -202,17 +202,17 @@
       "deal_url": "https://bharatbazaro.com/deal/B08V5Q4X1A.html"
     },
     "grocery": {
-      "asin": "B07V2QJ412",
-      "title": "Cetaphil Gentle Skin Cleanser 500ml for Sensitive Skin with Niacinamide",
-      "effective_price": 549,
-      "discount_pct": 23,
-      "deal_url": "https://bharatbazaro.com/deal/B07V2QJ412.html"
+      "asin": "B08V5Q4X1F",
+      "title": "Colgate Visible White Teeth Whitening Toothpaste 100g (Pack of 3 + Free Toothbrush)",
+      "effective_price": 380,
+      "discount_pct": 42,
+      "deal_url": "https://bharatbazaro.com/deal/B08V5Q4X1F.html"
     }
   },
   "market_stats": {
     "total_deals": 160,
-    "loot_count": 4,
+    "loot_count": 3,
     "max_discount_pct": 89,
-    "total_savings_inr": 619860
+    "total_savings_inr": 617286
   }
 }
