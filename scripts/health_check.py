@@ -2,7 +2,7 @@
 """
 Daily AI & System Health-Check Diagnostic Suite.
 Tests:
-  1. Gemini API (gemini-2.5-flash)
+  1. Gemini API (gemini-3.5-flash-lite default via GEMINI_MODEL)
   2. Groq API (llama-3.3-70b-versatile)
   3. OpenRouter Gemma / Hermes fallback chain
   4. Typesafe AI Critic & HTML Sanitizer in-memory validation
@@ -42,7 +42,7 @@ logger = logging.getLogger("health_check")
 
 def run_check_gemini() -> Dict[str, Any]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
     if not api_key or api_key == "replace_me":
         return {
             "name": "Gemini API",

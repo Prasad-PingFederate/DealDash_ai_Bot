@@ -124,6 +124,8 @@ class FlipkartDealScraper(BaseDealScraper):
             deal_id=deal_id,
             allow_unshorten=False,
         )
+        if not monetized_res.is_monetized or not monetized_res.monetized_url:
+            return None
         aff_url = monetized_res.monetized_url
 
         deal = Deal(

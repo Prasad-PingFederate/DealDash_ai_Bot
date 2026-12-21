@@ -17,7 +17,9 @@ Handles:
 """
 from __future__ import annotations
 
+import hashlib
 import ipaddress
+import json
 import logging
 import os
 import re
@@ -25,16 +27,40 @@ import socket
 import sqlite3
 import time
 import urllib.parse
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, NamedTuple, Optional, Sequence, Set, Tuple
 import requests
 
 logger = logging.getLogger("dealbot.monetizer")
 
+DEFAULT_AMAZON_TAG = "dammaiprasad-21"
+
+
+def get_amazon_tag(default: str = DEFAULT_AMAZON_TAG) -> str:
+    """Unified Amazon Associates tag lookup across all DealDash modules."""
+    for key in (
+        "AMAZON_TAG",
+        "AMAZON_AFFILIATE_TAG",
+        "AMAZON_PARTNER_TAG",
+        "AMAZON_ASSOCIATE_TAG",
+    ):
+        val = os.getenv(key, "").strip()
+        if val:
+            return val
+    return default
+
+
 # Known shortener domains to proactively expand
 SHORTENER_DOMAINS: Set[str] = {
     "amzn.to",
+    "amzn.in",
+    "amzn.eu",
+    "a.co",
     "fkrt.it",
+    "myntr.it",
+    "ajiio.in",
+    "clnk.in",
     "bit.ly",
     "tinyurl.com",
     "t.co",
@@ -200,6 +226,7 @@ def is_safe_url(url: str) -> Tuple[bool, str]:
                 or ip_obj.is_reserved
                 or ip_obj.is_link_local
                 or ip_obj.is_multicast
+                or ip_obj.is_unspecified
                 or str(ip_obj) == "169.254.169.254"  # AWS / Cloud Metadata
             ):
                 return False, f"SSRF blocked private/cloud IP: {ip_str} for host {hostname}"
@@ -235,6 +262,19 @@ def get_cached_unshortened_url(url: str, db_path: Optional[str] = None) -> Optio
                 row = cur.fetchone()
                 if row:
                     resolved, created_at, ttl = row
+                    ttl_sec = int(ttl) if ttl is not None else 86400
+                    if ttl_sec <= 0 or not resolved:
+                        return None
+                    if created_at:
+                        try:
+                            dt_created = datetime.fromisoformat(str(created_at).replace("Z", "+00:00").replace(" ", "T"))
+                            if dt_created.tzinfo is None:
+                                dt_created = dt_created.replace(tzinfo=timezone.utc)
+                            age_sec = (datetime.now(timezone.utc) - dt_created).total_seconds()
+                            if age_sec > ttl_sec:
+                                return None
+                        except Exception:
+                            return None
                     return resolved
         except Exception:
             pass
@@ -280,7 +320,7 @@ def unshorten_url(
         return ""
 
     parsed = urllib.parse.urlparse(url)
-    netloc = parsed.netloc.lower().split(":")[0]
+    netloc = parsed.netloc.lower().split(":")[0].removeprefix("www.")
 
     # Fast path: not a shortener domain
     if netloc not in SHORTENER_DOMAINS:
@@ -303,7 +343,7 @@ def unshorten_url(
     visited: Set[str] = {url}
 
     for _ in range(max_hops):
-        curr_netloc = urllib.parse.urlparse(current_url).netloc.lower().split(":")[0]
+        curr_netloc = urllib.parse.urlparse(current_url).netloc.lower().split(":")[0].removeprefix("www.")
         if curr_netloc not in SHORTENER_DOMAINS:
             break
 
@@ -329,15 +369,19 @@ def unshorten_url(
                     headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) DealDashBot/2.0"},
                 )
 
-            # 1. HTTP 301/302/303/307/308 Location redirect
-            if resp.status_code in (301, 302, 303, 307, 308) and "location" in resp.headers:
-                next_url = urllib.parse.urljoin(current_url, resp.headers["location"])
-                if next_url in visited:
-                    logger.debug("Redirect loop detected for %s", current_url)
-                    break
-                visited.add(next_url)
-                current_url = next_url
-                continue
+            # 1. HTTP 301/302/303/307/308 Location redirect (or resolved resp.url fallback)
+            if resp.status_code in (301, 302, 303, 307, 308):
+                loc = resp.headers.get("location") if isinstance(getattr(resp, "headers", None), dict) else None
+                if not loc and getattr(resp, "url", None) and resp.url != current_url:
+                    loc = resp.url
+                if loc:
+                    next_url = urllib.parse.urljoin(current_url, loc)
+                    if next_url in visited:
+                        logger.debug("Redirect loop detected for %s", current_url)
+                        break
+                    visited.add(next_url)
+                    current_url = next_url
+                    continue
 
             # 2. HTML meta-refresh or JS redirect in response body
             if resp.status_code == 200 and resp.text:
@@ -363,7 +407,8 @@ def unshorten_url(
             logger.debug("Redirect expansion stopped at %s: %s", current_url, e)
             break
 
-    if session is None:
+    # Only cache genuinely resolved URLs so transient failures do not freeze shortlinks
+    if session is None and current_url and current_url != url:
         cache_unshortened_url(url, current_url, db_path=db_path)
     return current_url
 
@@ -434,27 +479,35 @@ def extract_flipkart_params(url: str) -> Tuple[Optional[str], Optional[str]]:
     return pid, lid
 
 
+def _host_matches(host: str, domain: str) -> bool:
+    h = (host or "").lower().split(":")[0].removeprefix("www.")
+    d = (domain or "").lower().removeprefix("www.")
+    return bool(h and d and (h == d or h.endswith("." + d)))
+
+
 def detect_store(url: str) -> str:
-    """Identify e-commerce store from URL domain."""
+    """Identify e-commerce store from URL domain using exact/suffix host matching."""
     if not url:
         return "unknown"
 
     parsed = urllib.parse.urlparse(url)
     host = parsed.netloc.lower().split(":")[0]
+    norm = host.removeprefix("www.")
 
-    if any(h in host for h in ("amazon.", "amzn.")):
+    amazon_domains = ("amazon.in", "amazon.com", "amazon.co.uk", "amazon.ae", "amzn.to", "amzn.in", "amzn.eu", "a.co")
+    if any(_host_matches(norm, d) for d in amazon_domains):
         return "amazon"
-    if any(h in host for h in ("flipkart.", "fkrt.")):
+    if any(_host_matches(norm, d) for d in ("flipkart.com", "fkrt.it")):
         return "flipkart"
-    if "myntra." in host:
+    if any(_host_matches(norm, d) for d in ("myntra.com", "myntr.it")):
         return "myntra"
-    if "ajio." in host:
+    if any(_host_matches(norm, d) for d in ("ajio.com", "ajiio.in")):
         return "ajio"
-    if "tatacliq." in host:
+    if _host_matches(norm, "tatacliq.com"):
         return "tatacliq"
-    if "nykaa." in host:
+    if _host_matches(norm, "nykaa.com"):
         return "nykaa"
-    if "croma." in host:
+    if _host_matches(norm, "croma.com"):
         return "croma"
 
     return host or "unknown"
@@ -486,6 +539,9 @@ VERIFIED_CUELINKS_DOMAINS = (
     "realme.com",
     "ajiogram.ajio.com",
 )
+_SOCIAL_CHANNELS: Set[str] = {
+    "tg", "telegram", "wa", "whatsapp", "wa_bundle", "x", "twitter", "ig", "instagram", "social", "bundle",
+}
 
 
 def cuelinks_cid() -> str:
@@ -493,18 +549,84 @@ def cuelinks_cid() -> str:
     return os.getenv("CUELINKS_PUB_ID", "").strip() or DEFAULT_CUELINKS_CID
 
 
-def is_verified_cuelinks_domain(url: str) -> bool:
-    """Return True iff the target URL host matches a live-tracking merchant on cid=343988."""
+def _load_cuelinks_campaigns(campaigns_path: Optional[Path] = None) -> Dict[str, Dict[str, Any]]:
+    """Load optional campaign metadata from data/cuelinks_campaigns.json keyed by normalized domain."""
+    path = campaigns_path or (Path(__file__).resolve().parent.parent / "data" / "cuelinks_campaigns.json")
+    result: Dict[str, Dict[str, Any]] = {}
+    if not path.exists():
+        return result
     try:
-        host = urllib.parse.urlparse(url).netloc.lower().split(":")[0].lstrip("www.")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, list):
+            return result
+        for row in data:
+            if not isinstance(row, dict):
+                continue
+            tracking_url = str(row.get("tracking_url") or "")
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(tracking_url).query)
+            target = (qs.get("url") or [row.get("url") or ""])[0]
+            host = urllib.parse.urlparse(str(target)).netloc.lower().split(":")[0].removeprefix("www.")
+            if host:
+                result[host] = row
+    except Exception as exc:
+        logger.debug("Could not read cuelinks_campaigns.json: %s", exc)
+    return result
+
+
+def get_approved_cuelinks_domains() -> Tuple[str, ...]:
+    """Return verified Cuelinks domains plus optional env-configured CUELINKS_APPROVED_DOMAINS and campaign JSON."""
+    domains: Set[str] = set(VERIFIED_CUELINKS_DOMAINS)
+    extra = os.getenv("CUELINKS_APPROVED_DOMAINS", "").strip()
+    if extra:
+        for item in extra.split(","):
+            norm = item.strip().lower().removeprefix("https://").removeprefix("http://").split("/")[0].split(":")[0].removeprefix("www.")
+            if norm:
+                domains.add(norm)
+    for host in _load_cuelinks_campaigns():
+        domains.add(host)
+    return tuple(sorted(domains))
+
+
+def get_cuelinks_campaign_info(url: str) -> Optional[Dict[str, Any]]:
+    """Return matching Cuelinks campaign metadata dict for url if present in data/cuelinks_campaigns.json."""
+    try:
+        host = urllib.parse.urlparse(url).netloc.lower().split(":")[0].removeprefix("www.")
+    except Exception:
+        return None
+    if not host:
+        return None
+    campaigns = _load_cuelinks_campaigns()
+    for domain, meta in campaigns.items():
+        if _host_matches(host, domain):
+            return meta
+    return None
+
+
+def is_verified_cuelinks_domain(url: str) -> bool:
+    """Return True iff the target URL host matches an approved live-tracking merchant."""
+    try:
+        host = urllib.parse.urlparse(url).netloc.lower().split(":")[0].removeprefix("www.")
     except Exception:
         return False
     if not host:
         return False
-    for domain in VERIFIED_CUELINKS_DOMAINS:
-        if host == domain or host.endswith("." + domain):
+    for domain in get_approved_cuelinks_domains():
+        if _host_matches(host, domain):
             return True
     return False
+
+
+def _cuelinks_channel_allowed(cuelinks_pub_id: str) -> Tuple[bool, Optional[str]]:
+    cuelinks_approved_env = os.getenv("CUELINKS_CHANNEL_APPROVED", "").strip().lower()
+    if cuelinks_approved_env in ("false", "0", "no"):
+        return False, "CUELINKS_CHANNEL_APPROVED is disabled"
+    if cuelinks_pub_id == "341273" and cuelinks_approved_env not in ("true", "1", "yes"):
+        logger.warning(
+            "[Monetization Guard] Cuelinks channel 341273 is not approved yet "
+            "(set CUELINKS_CHANNEL_APPROVED=true once approved). Skipping linksredirect.com."
+        )
+        return False, "Cuelinks channel 341273 is pending approval"
+    return bool(cuelinks_pub_id), None if cuelinks_pub_id else "CUELINKS_PUB_ID not configured"
 
 
 def enforce_cuelinks_cid(url: str) -> str:
@@ -566,7 +688,7 @@ def monetize_url(
     # 1. Unshorten redirect URLs with loop & SSRF protection
     expanded_url = unshorten_url(url.strip(), session=session, db_path=db_path) if allow_unshorten else url.strip()
 
-    # 1b. Preserve already-wrapped Cuelinks links (never strip subid or double-wrap).
+    # 1b. Preserve already-wrapped Cuelinks links safely (never bypass approval, domain, or cid guards).
     #     If a linksredirect.com wrapper targets Amazon, unwrap it to restore direct Amazon Associates tag.
     exp_parsed = urllib.parse.urlparse(expanded_url)
     exp_host = exp_parsed.netloc.lower().split(":")[0]
@@ -574,10 +696,41 @@ def monetize_url(
         exp_qs = urllib.parse.parse_qs(exp_parsed.query)
         inner_url = (exp_qs.get("url") or [None])[0]
         if inner_url:
+            if allow_unshorten:
+                inner_url = unshorten_url(inner_url, session=session, db_path=db_path)
             inner_host = urllib.parse.urlparse(inner_url).netloc.lower().split(":")[0]
-            if any(h in inner_host for h in ("amazon.", "amzn.")):
+            if any(_host_matches(inner_host, d) for d in ("amazon.in", "amazon.com", "amazon.co.uk", "amazon.ae", "amzn.to", "amzn.in", "amzn.eu", "a.co")):
                 expanded_url = inner_url
             else:
+                active_cid = cuelinks_cid()
+                cid_ok, cid_reason = _cuelinks_channel_allowed(active_cid)
+                if not cid_ok:
+                    return MonetizationResult(
+                        monetized_url=strip_tracking_params(inner_url),
+                        store=detect_store(inner_url),
+                        is_monetized=False,
+                        error_reason=cid_reason or "Cuelinks channel disabled",
+                        canonical_id=f"{detect_store(inner_url)}-{deal_id or 'deal'}",
+                    )
+                if not is_verified_cuelinks_domain(inner_url):
+                    inner_store = detect_store(inner_url)
+                    return MonetizationResult(
+                        monetized_url=strip_tracking_params(inner_url),
+                        store=inner_store,
+                        is_monetized=False,
+                        error_reason=f"Unapproved Cuelinks store in wrapper: {inner_store}",
+                        canonical_id=f"{inner_store}-{deal_id or 'deal'}",
+                    )
+                camp_meta = get_cuelinks_campaign_info(inner_url)
+                if camp_meta and camp_meta.get("social_allowed") is False and (channel or "").lower() in _SOCIAL_CHANNELS:
+                    inner_store = detect_store(inner_url)
+                    return MonetizationResult(
+                        monetized_url=strip_tracking_params(inner_url),
+                        store=inner_store,
+                        is_monetized=False,
+                        error_reason=f"Cuelinks merchant {inner_store} disallows social channel promotion",
+                        canonical_id=f"{inner_store}-{deal_id or 'deal'}",
+                    )
                 expanded_url = enforce_cuelinks_cid(expanded_url)
                 inner_store = detect_store(inner_url)
                 existing_subid = (exp_qs.get("subid") or [None])[0]
@@ -590,8 +743,36 @@ def monetize_url(
                     canonical_id=f"{inner_store}-{deal_id or 'deal'}",
                 )
         else:
+            existing_cids = [v.strip() for k, v in urllib.parse.parse_qsl(exp_parsed.query) if k.lower() == "cid"]
+            active_cid = cuelinks_cid()
+            if not existing_cids or (exp_host.endswith("clnk.in") and not existing_cids):
+                return MonetizationResult(
+                    monetized_url=expanded_url,
+                    store="cuelinks",
+                    is_monetized=False,
+                    error_reason="Unverified Cuelinks shortlink without cid or destination url",
+                    subid=(exp_qs.get("subid") or [None])[0],
+                    canonical_id=f"cuelinks-{deal_id or 'deal'}",
+                )
+            cid_ok, cid_reason = _cuelinks_channel_allowed(active_cid)
+            if not cid_ok:
+                return MonetizationResult(
+                    monetized_url=expanded_url,
+                    store="cuelinks",
+                    is_monetized=False,
+                    error_reason=cid_reason or "Cuelinks channel disabled",
+                    canonical_id=f"cuelinks-{deal_id or 'deal'}",
+                )
+            if set(existing_cids) != {active_cid}:
+                return MonetizationResult(
+                    monetized_url=enforce_cuelinks_cid(expanded_url),
+                    store="cuelinks",
+                    is_monetized=False,
+                    error_reason="Foreign Cuelinks cid without destination url cannot be safely re-monetized",
+                    canonical_id=f"cuelinks-{deal_id or 'deal'}",
+                )
             return MonetizationResult(
-                monetized_url=enforce_cuelinks_cid(expanded_url),
+                monetized_url=expanded_url,
                 store="cuelinks",
                 is_monetized=True,
                 error_reason=None,
@@ -609,7 +790,7 @@ def monetize_url(
     # 4. Detect store
     store = detect_store(clean_url)
 
-    # SubID calculation: prefer custom (source, verdict) if passed (e.g. from tests or bot)
+    # SubID calculation: prefer custom (source, verdict) if passed (e.g. from tests or bot), capped per network
     has_custom_subid = (source is not None or verdict is not None)
     custom_subid = f"{slugify(source)}_{slugify(verdict)}" if has_custom_subid else None
 
@@ -630,13 +811,8 @@ def monetize_url(
         if not safe_amazon:
             logger.warning("[Compliance Guard] %s", cloak_reason)
 
-        subid = custom_subid or build_subid(channel=channel, category=category, deal_id=deal_id or asin, network="amazon")
-        amazon_tag = (
-            os.getenv("AMAZON_TAG")
-            or os.getenv("AMAZON_AFFILIATE_TAG")
-            or os.getenv("AMAZON_PARTNER_TAG")
-            or "dammaiprasad-21"
-        ).strip()
+        subid = (custom_subid[:50] if custom_subid else build_subid(channel=channel, category=category, deal_id=deal_id or asin, network="amazon"))
+        amazon_tag = get_amazon_tag()
 
         # Preserve product variant parameters: th, psc, smid
         extra_parts = []
@@ -646,7 +822,9 @@ def monetize_url(
                 extra_parts.append(f"{v_key}={urllib.parse.quote(str(val))}")
 
         extra_query = ("&" + "&".join(extra_parts)) if extra_parts else ""
-        monetized = f"https://www.amazon.in/dp/{asin}?tag={amazon_tag}&ascsubtag={subid}{extra_query}"
+        safe_tag = urllib.parse.quote(amazon_tag, safe="-_")
+        safe_subid = urllib.parse.quote(subid, safe="-_")
+        monetized = f"https://www.amazon.in/dp/{asin}?tag={safe_tag}&ascsubtag={safe_subid}{extra_query}"
         return MonetizationResult(
             monetized_url=monetized,
             store="amazon",
@@ -662,7 +840,7 @@ def monetize_url(
         canonical_id = f"fkrt-{pid}" if pid else "fkrt-deal"
         flipkart_affid = os.getenv("FLIPKART_AFFILIATE_ID", "").strip() or os.getenv("FLIPKART_AFFID", "").strip()
 
-        subid = custom_subid or build_subid(channel=channel, category=category, deal_id=deal_id or pid, network="flipkart")
+        subid = (custom_subid[:32] if custom_subid else build_subid(channel=channel, category=category, deal_id=deal_id or pid, network="flipkart"))
 
         # 6a. Direct Flipkart Affiliate
         if flipkart_affid:
@@ -693,38 +871,41 @@ def monetize_url(
             )
 
     # 7. Aggregator Fallback Waterfall (Cuelinks, EarnKaro, Admitad, or Generic Template)
-    subid_agg = custom_subid or build_subid(channel=channel, category=category, deal_id=deal_id, network="aggregator")
+    subid_agg = (custom_subid[:40] if custom_subid else build_subid(channel=channel, category=category, deal_id=deal_id, network="aggregator"))
     encoded_target = urllib.parse.quote(clean_url, safe="")
 
-    # 7a. Cuelinks (guard pending channel 341273 AND restrict cid=343988 to verified live-tracking stores)
+    # 7a. Cuelinks (require CUELINKS_PUB_ID configured, guard channel 341273, enforce verified domains & social/deeplink flags)
     cuelinks_pub_id = os.getenv("CUELINKS_PUB_ID", "").strip()
-    cuelinks_approved_env = os.getenv("CUELINKS_CHANNEL_APPROVED", "").strip().lower()
-    if cuelinks_approved_env in ("false", "0", "no"):
-        cuelinks_allowed = False
-    elif cuelinks_pub_id == "341273" and cuelinks_approved_env not in ("true", "1", "yes"):
-        cuelinks_allowed = False
-        logger.warning(
-            "[Monetization Guard] Cuelinks channel 341273 is not approved yet "
-            "(set CUELINKS_CHANNEL_APPROVED=true once approved). Skipping linksredirect.com."
-        )
-    elif cuelinks_pub_id and not is_verified_cuelinks_domain(clean_url):
-        cuelinks_allowed = False
-        logger.warning(
-            "[Monetization Guard] Skipping unapproved Cuelinks store %s on cid=%s (returns Rs. 0).",
-            store,
-            cuelinks_pub_id,
-        )
-    else:
-        cuelinks_allowed = bool(cuelinks_pub_id)
+    cuelinks_allowed = False
+    if cuelinks_pub_id:
+        cid_ok, _ = _cuelinks_channel_allowed(cuelinks_pub_id)
+        if cid_ok and not is_verified_cuelinks_domain(clean_url):
+            logger.warning(
+                "[Monetization Guard] Skipping unapproved Cuelinks store %s on cid=%s (returns Rs. 0).",
+                store,
+                cuelinks_pub_id,
+            )
+        elif cid_ok:
+            camp_meta = get_cuelinks_campaign_info(clean_url)
+            if camp_meta and camp_meta.get("social_allowed") is False and (channel or "").lower() in _SOCIAL_CHANNELS:
+                logger.warning(
+                    "[Monetization Guard] Skipping Cuelinks store %s on channel=%s (social_allowed=false).",
+                    store,
+                    channel,
+                )
+            else:
+                cuelinks_allowed = True
 
     if cuelinks_pub_id and cuelinks_allowed:
         target_for_cuelinks = clean_url
-        if "ajiogram.ajio.com" in urllib.parse.urlparse(clean_url).netloc.lower():
-            # Ajio Gram has Deeplink: No on Cuelinks — homepage only for valid tracking.
-            target_for_cuelinks = "https://ajiogram.ajio.com/"
+        camp_meta = get_cuelinks_campaign_info(clean_url)
+        clean_parsed = urllib.parse.urlparse(clean_url)
+        if (camp_meta and camp_meta.get("deeplink_allowed") is False) or _host_matches(clean_parsed.netloc, "ajiogram.ajio.com"):
+            # Merchant disallows deeplinks on Cuelinks — homepage only for valid tracking.
+            target_for_cuelinks = f"{clean_parsed.scheme or 'https'}://{clean_parsed.netloc}/"
         encoded_cuelinks_target = urllib.parse.quote(target_for_cuelinks, safe="")
         cuelinks_url = (
-            f"https://linksredirect.com/?cid={cuelinks_pub_id}&subid={subid_agg}&url={encoded_cuelinks_target}"
+            f"https://linksredirect.com/?cid={urllib.parse.quote(cuelinks_pub_id, safe='')}&subid={urllib.parse.quote(subid_agg, safe='')}&url={encoded_cuelinks_target}"
         )
         return MonetizationResult(
             monetized_url=cuelinks_url,
@@ -750,10 +931,14 @@ def monetize_url(
             canonical_id=f"{store}-{deal_id or 'deal'}",
         )
 
-    # 7c. Custom Affiliate Template
+    # 7c. Custom Affiliate Template (safe placeholder substitution — avoids KeyError on extra braces)
     affiliate_template = os.getenv("AFFILIATE_REDIRECT_TEMPLATE", "").strip()
     if affiliate_template and "{url}" in affiliate_template:
-        monetized = affiliate_template.format(url=encoded_target, subid=subid_agg)
+        monetized = (
+            affiliate_template
+            .replace("{url}", encoded_target)
+            .replace("{subid}", urllib.parse.quote(subid_agg, safe="-_"))
+        )
         return MonetizationResult(
             monetized_url=monetized,
             store=store,

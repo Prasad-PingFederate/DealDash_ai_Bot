@@ -410,13 +410,17 @@ def render_deal_card_html(d: Dict[str, Any], card_index: int = 0, subtag: Option
     buy_conf = d.get("buy_confidence") or 75
     brand_chip = html_lib.escape(str(d.get("brand") or d.get("category") or "Amazon"))
 
+    from dealbot.monetizer import get_amazon_tag
+    _tag = get_amazon_tag()
     card_subtag = subtag or "bb-grid"
-    raw_aff = f"https://www.amazon.in/dp/{asin}?tag=dammaiprasad-21&linkCode=ll1&ascsubtag={card_subtag}"
+    raw_aff = str(d.get("affiliate_url") or "")
+    if not raw_aff or ("amazon." in raw_aff.lower() and asin):
+        raw_aff = f"https://www.amazon.in/dp/{asin}?tag={_tag}&linkCode=ll1&ascsubtag={card_subtag}"
     aff_btn_url = html_lib.escape(raw_aff)
-    aff_img_url = html_lib.escape(f"https://www.amazon.in/dp/{asin}?tag=dammaiprasad-21&linkCode=ll1&ascsubtag={card_subtag}")
-    aff_title_url = html_lib.escape(f"https://www.amazon.in/dp/{asin}?tag=dammaiprasad-21&linkCode=ll1&ascsubtag={card_subtag}")
-    aff_price_url = html_lib.escape(f"https://www.amazon.in/dp/{asin}?tag=dammaiprasad-21&linkCode=ll1&ascsubtag={card_subtag}")
-    aff_coupon_url = html_lib.escape(f"https://www.amazon.in/dp/{asin}?tag=dammaiprasad-21&linkCode=ll1&ascsubtag={card_subtag}")
+    aff_img_url = aff_btn_url
+    aff_title_url = aff_btn_url
+    aff_price_url = aff_btn_url
+    aff_coupon_url = aff_btn_url
 
     image_url = html_lib.escape(str(d.get("image_url") or f"https://m.media-amazon.com/images/P/{asin}.jpg"))
     is_loot = bool(d.get("is_loot"))
@@ -605,7 +609,7 @@ def render_deal_card_html(d: Dict[str, Any], card_index: int = 0, subtag: Option
 
         <div class="card-media">
           <div class="card-image-wrap">
-            <a href="{aff_img_url}" target="_blank" rel="noopener noreferrer" class="card-img-anchor" title="View Deal on Amazon.in">
+            <a href="{aff_img_url}" target="_blank" rel="sponsored nofollow noopener" class="card-img-anchor" title="View Deal on Amazon.in">
               {img_tag}
             </a>
           </div>
@@ -615,13 +619,13 @@ def render_deal_card_html(d: Dict[str, Any], card_index: int = 0, subtag: Option
         </div>
 
         <div class="card-content">
-          <a href="{aff_title_url}" target="_blank" rel="noopener noreferrer" class="card-title" title="{title}">
+          <a href="{aff_title_url}" target="_blank" rel="sponsored nofollow noopener" class="card-title" title="{title}">
             {title}
           </a>
 
           <!-- Price Waterfall -->
           <div class="price-waterfall-box">
-            <a href="{aff_price_url}" target="_blank" rel="noopener noreferrer" class="price-main-row-link" title="Grab at this price on Amazon" style="text-decoration:none; color:inherit; display:flex; align-items:baseline; gap:8px;">
+            <a href="{aff_price_url}" target="_blank" rel="sponsored nofollow noopener" class="price-main-row-link" title="Grab at this price on Amazon" style="text-decoration:none; color:inherit; display:flex; align-items:baseline; gap:8px;">
               <span class="effective-price">₹{eff_price:,}</span>
               {mrp_html}
               {disc_html}
@@ -653,7 +657,7 @@ def render_deal_card_html(d: Dict[str, Any], card_index: int = 0, subtag: Option
         </div>
 
         <div class="card-footer">
-          <a href="{aff_btn_url}" target="_blank" rel="noopener noreferrer" class="btn-buy-deal">
+          <a href="{aff_btn_url}" target="_blank" rel="sponsored nofollow noopener" class="btn-buy-deal">
             <span>{'🛒 Grab Daily Steal on Amazon ↗' if d.get('is_cookie_magnet') else ('🛒 Grab Diwali Deal on Amazon ↗' if (buy_conf >= 80 or d.get('is_diwali_steal') or eff_price >= 2000) else '🛒 Grab Deal on Amazon ↗')}</span>
           </a>
           <button class="btn-card-share" data-asin="{asin}" title="Share Deal via WhatsApp / Copy Link">
@@ -728,8 +732,9 @@ def build_structured_data(page_cfg: dict, page_deals: list) -> str:
         if eff_price <= 0:
             continue
         asin = d.get("asin") or ""
+        from dealbot.monetizer import get_amazon_tag
         subtag = page_cfg.get("subtag") or "bb-grid"
-        aff_url = f"https://www.amazon.in/dp/{asin}?tag=dammaiprasad-21&linkCode=ll1&ascsubtag={subtag}"
+        aff_url = str(d.get("affiliate_url") or f"https://www.amazon.in/dp/{asin}?tag={get_amazon_tag()}&linkCode=ll1&ascsubtag={subtag}")
         img_url = d.get("image_url") or f"https://m.media-amazon.com/images/P/{asin}.jpg"
         title = d.get("title") or "Amazon Deal"
         brand = d.get("brand") or "Amazon"
@@ -915,7 +920,8 @@ def render_top5_quick_compare_table(deals: List[Dict[str, Any]]) -> str:
         mrp = d.get("mrp") or 0
         disc = d.get("effective_discount_pct") or d.get("discount_pct") or 0
         conf = d.get("buy_confidence") or 80
-        aff_url = f"https://www.amazon.in/dp/{asin}?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-table"
+        from dealbot.monetizer import get_amazon_tag
+        aff_url = str(d.get("affiliate_url") or f"https://www.amazon.in/dp/{asin}?tag={get_amazon_tag()}&linkCode=ll1&ascsubtag=bb-table")
         deal_url = f"/deal/{asin}.html"
 
         rows.append(f"""          <tr style="border-bottom: 1px solid var(--border-card);">
@@ -927,7 +933,7 @@ def render_top5_quick_compare_table(deals: List[Dict[str, Any]]) -> str:
             <td style="padding: 10px; font-weight:700; color:#ef4444; white-space:nowrap;">{disc}% OFF</td>
             <td style="padding: 10px; white-space:nowrap;"><span style="color:#10b981; font-weight:700;">🟢 {conf}%</span></td>
             <td style="padding: 10px; text-align:center; white-space:nowrap;">
-              <a href="{aff_url}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="padding:5px 12px; font-size:0.8rem; border-radius:14px; text-decoration:none; display:inline-block; font-weight:700;">🛒 View Deal ↗</a>
+              <a href="{aff_url}" target="_blank" rel="sponsored nofollow noopener" class="btn btn-primary" style="padding:5px 12px; font-size:0.8rem; border-radius:14px; text-decoration:none; display:inline-block; font-weight:700;">🛒 View Deal ↗</a>
             </td>
           </tr>""")
 
@@ -1000,7 +1006,8 @@ def render_top3_spotlight_strip(deals: List[Dict[str, Any]]) -> str:
         mrp = d.get("mrp") or 0
         disc = d.get("effective_discount_pct") or d.get("discount_pct") or 0
         img = html_lib.escape(str(d.get("image_url") or f"https://m.media-amazon.com/images/P/{asin}.jpg"))
-        aff_url = f"https://www.amazon.in/dp/{asin}?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-top3"
+        from dealbot.monetizer import get_amazon_tag
+        aff_url = str(d.get("affiliate_url") or f"https://www.amazon.in/dp/{asin}?tag={get_amazon_tag()}&linkCode=ll1&ascsubtag=bb-top3")
         deal_url = f"/deal/{asin}.html"
 
         mrp_str = f'<span style="font-size:0.78rem; text-decoration:line-through; color:var(--text-muted);">₹{mrp:,}</span>' if (mrp and mrp > eff_price) else ""
@@ -1009,11 +1016,11 @@ def render_top3_spotlight_strip(deals: List[Dict[str, Any]]) -> str:
         cards_html.append(f'''        <div class="spotlight-mini-card">
           <div class="spotlight-ribbon">{ribbon}</div>
           <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
-            <a href="{aff_url}" target="_blank" rel="noopener noreferrer" style="flex-shrink:0; width:70px; height:70px; display:flex; align-items:center; justify-content:center; background:#ffffff; border-radius:8px; overflow:hidden; border:1px solid var(--border-card);">
+            <a href="{aff_url}" target="_blank" rel="sponsored nofollow noopener" style="flex-shrink:0; width:70px; height:70px; display:flex; align-items:center; justify-content:center; background:#ffffff; border-radius:8px; overflow:hidden; border:1px solid var(--border-card);">
               <img src="{img}" alt="{title}" style="max-height:60px; max-width:60px; object-fit:contain;" loading="lazy" onerror="this.src=\'{svg_placeholder}\';">
             </a>
             <div style="flex:1; min-width:0;">
-              <a href="{aff_url}" target="_blank" rel="noopener noreferrer" style="font-size:0.86rem; font-weight:700; color:var(--text-main); text-decoration:none; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.3; margin-bottom:4px;">
+              <a href="{aff_url}" target="_blank" rel="sponsored nofollow noopener" style="font-size:0.86rem; font-weight:700; color:var(--text-main); text-decoration:none; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.3; margin-bottom:4px;">
                 {title}
               </a>
               <div style="display:flex; align-items:baseline; gap:6px; flex-wrap:wrap;">
@@ -1024,7 +1031,7 @@ def render_top3_spotlight_strip(deals: List[Dict[str, Any]]) -> str:
             </div>
           </div>
           <div style="display:flex; gap:8px;">
-            <a href="{aff_url}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="flex:1; text-align:center; padding:7px 10px; font-size:0.82rem; font-weight:700; border-radius:var(--radius-full); text-decoration:none;">🛒 Grab Now ↗</a>
+            <a href="{aff_url}" target="_blank" rel="sponsored nofollow noopener" class="btn btn-primary" style="flex:1; text-align:center; padding:7px 10px; font-size:0.82rem; font-weight:700; border-radius:var(--radius-full); text-decoration:none;">🛒 Grab Now ↗</a>
             <a href="{deal_url}" style="padding:7px 10px; font-size:0.82rem; font-weight:600; border-radius:var(--radius-full); background:var(--bg-input); color:var(--text-main); border:1px solid var(--border-card); text-decoration:none;">📈</a>
           </div>
         </div>''')
@@ -1259,7 +1266,8 @@ def render_product_page_html(
     rating = deal.get("rating") or 4.3
     review_count = deal.get("review_count") or 150
 
-    raw_aff = str(deal.get("affiliate_url") or f"https://www.amazon.in/dp/{asin}?tag=dammaiprasad-21&linkCode=ll1")
+    from dealbot.monetizer import get_amazon_tag
+    raw_aff = str(deal.get("affiliate_url") or f"https://www.amazon.in/dp/{asin}?tag={get_amazon_tag()}&linkCode=ll1")
     if "ascsubtag=" in raw_aff:
         raw_aff = re.sub(r"ascsubtag=[^&]+", "ascsubtag=bb-seo", raw_aff)
     else:
@@ -1514,7 +1522,7 @@ def render_product_page_html(
 
         <!-- Primary CTA Buttons -->
         <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 24px;">
-          <a href="{affiliate_url}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg" style="display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.2rem; font-weight: 800; padding: 18px 24px; text-decoration: none; text-align: center; border-radius: 12px; background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);">
+          <a href="{affiliate_url}" target="_blank" rel="sponsored nofollow noopener" class="btn btn-primary btn-lg" style="display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.2rem; font-weight: 800; padding: 18px 24px; text-decoration: none; text-align: center; border-radius: 12px; background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);">
             <span>🛒 Grab Diwali Deal on Amazon.in @ ₹{eff_price:,} ↗</span>
           </a>
           <div style="display: flex; gap: 12px; justify-content: space-between; flex-wrap: wrap;">
@@ -1590,7 +1598,7 @@ def render_product_page_html(
       </div>
 
       <div style="margin-top: 24px; text-align: center;">
-        <a href="{affiliate_url}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg" style="display: inline-block; font-size: 1.15rem; font-weight: 800; padding: 16px 36px; text-decoration: none; border-radius: 12px; background: linear-gradient(135deg, #10b981, #059669); color: #fff;">
+        <a href="{affiliate_url}" target="_blank" rel="sponsored nofollow noopener" class="btn btn-primary btn-lg" style="display: inline-block; font-size: 1.15rem; font-weight: 800; padding: 16px 36px; text-decoration: none; border-radius: 12px; background: linear-gradient(135deg, #10b981, #059669); color: #fff;">
           <span>🛒 Grab Deal on Amazon.in @ ₹{eff_price:,} ↗</span>
         </a>
       </div>
@@ -1641,7 +1649,7 @@ def render_product_page_html(
       </div>
 
       <div class="footer-disclosure">
-        <p><i>#ad Affiliate Disclosure: BharatBazaro.com is a participant in the Amazon Associates Programme, an affiliate advertising program designed to provide a means for sites to earn advertising fees by advertising and linking to Amazon.in. Prices, coupons, and product availability are subject to change by Amazon at any moment.</i></p>
+        <p><i>#ad Affiliate Disclosure: As an Amazon Associate I earn from qualifying purchases. BharatBazaro.com is a participant in the Amazon Associates Programme and partner affiliate networks (including Cuelinks). Prices, coupons, and product availability are subject to change at any moment.</i></p>
       </div>
 
       <div class="footer-bottom">
@@ -1740,7 +1748,8 @@ def generate_rss_feed(deals: List[Dict[str, Any]], root_dir: Path) -> Path:
         eff_price = d.get("effective_price") or d.get("list_price") or 0
         mrp = d.get("mrp") or 0
         disc = d.get("effective_discount_pct") or d.get("discount_pct") or 0
-        aff_url = d.get("affiliate_url") or f"https://www.amazon.in/dp/{asin}?tag=dammaiprasad-21&linkCode=ll1"
+        from dealbot.monetizer import get_amazon_tag
+        aff_url = d.get("affiliate_url") or f"https://www.amazon.in/dp/{asin}?tag={get_amazon_tag()}&linkCode=ll1"
         img_url = d.get("image_url") or f"https://m.media-amazon.com/images/P/{asin}.jpg"
         deal_url = f"https://bharatbazaro.com/deal/{asin}.html"
 
@@ -1755,7 +1764,7 @@ def generate_rss_feed(deals: List[Dict[str, Any]], root_dir: Path) -> Path:
             f"<p><strong>{html_lib.escape(title)}</strong></p>"
             f"<p>⚡ <strong>Deal Price:</strong> ₹{eff_price:,} (MRP: ₹{mrp:,}, Save {disc}% OFF)</p>"
             f"{coupon_p}"
-            f"<p><a href='{aff_url}' target='_blank'>🛒 <strong>Grab Deal on Amazon.in</strong></a> | "
+            f"<p><a href='{aff_url}' target='_blank' rel='sponsored nofollow noopener'>🛒 <strong>Grab Deal on Amazon.in</strong></a> | "
             f"<a href='{deal_url}'>📈 <strong>View Keepa Chart &amp; Price History on BharatBazaro</strong></a></p>"
         )
 

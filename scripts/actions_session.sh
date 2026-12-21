@@ -59,7 +59,7 @@ run_cycle() {
   fi
   export SESSION_STARTED=true
   sync_sqlite_state || echo "State push failed. The next cycle will try again."
-  python -c "from dealbot.feed_exporter import dispatch_downstream_webhooks; dispatch_downstream_webhooks()" 2>/dev/null || true
+  python -c "import sys; from dealbot.feed_exporter import dispatch_downstream_webhooks; res = dispatch_downstream_webhooks(); sys.exit(0 if res.get('bharatbazaro', {}).get('ok') else 1)" 2>/dev/null && touch /tmp/dealdash_dispatched || true
 }
 
 # Graceful signal handling: ensure state is persisted if runner is cancelled or stopped

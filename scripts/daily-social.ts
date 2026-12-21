@@ -105,12 +105,13 @@ export async function runDaily(options: {
       }
       lines.push(`${result.channel}: ${result.skipped ? "skipped" : result.ok ? "ok" : "failed"} — ${result.detail}`);
     }
+    // Record history as soon as ANY channel succeeded so partial failures (e.g. X down) never duplicate Telegram posts on retry
+    if (results.some((result) => result.ok && !result.skipped)) {
+      history.posts.push({ key, asin: deal.asin ?? "", at: now.toISOString(), slot });
+    }
     if (hardFailures.length > 0) {
       failed = true;
       continue;
-    }
-    if (results.some((result) => result.ok && !result.skipped)) {
-      history.posts.push({ key, asin: deal.asin ?? "", at: now.toISOString(), slot });
     }
   }
 

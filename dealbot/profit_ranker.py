@@ -131,6 +131,22 @@ def normalize_category(category: Optional[str]) -> str:
     return "default"
 
 
+def get_cpl_payout(campaign_key: Optional[str]) -> Optional[float]:
+    """Lookup optional flat-INR CPL payout from commission_config.json (e.g., finance/credit card CPL)."""
+    if not campaign_key:
+        return None
+    key = str(campaign_key).strip().lower()
+    cfg = load_commission_config()
+    cpls = cfg.get("cpl_campaigns") or {}
+    entry = cpls.get(key)
+    if isinstance(entry, dict):
+        val = entry.get("cpl_payout")
+        return float(val) if val is not None else None
+    if isinstance(entry, (int, float)):
+        return float(entry)
+    return None
+
+
 def get_category_commission_rate(category: Optional[str]) -> float:
     """Lookup affiliate commission rate for Indian e-commerce categories."""
     norm = normalize_category(category)

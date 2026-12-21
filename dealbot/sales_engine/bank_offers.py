@@ -139,12 +139,14 @@ def calculate_bank_offer(
             discount_amount = int(upi_m.group(1).replace(",", ""))
             discount_type = "cashback"
 
-    # 3. Check for bare percentage (cap at 15% of product price or ₹3,000)
+    # 3. Check for bare percentage (require min-cart threshold >= ₹2,500 since Indian bank % offers normally exclude low carts)
     if discount_amount is None:
         bare_m = RE_PERCENT_BARE.search(clean_text)
         if bare_m:
             pct = float(bare_m.group(1))
-            if 0 < pct <= 50:
+            min_cart_m = re.search(r"(?:min(?:imum)?(?:\s+order|\s+cart|\s+spend|\s+purchase)?|above|orders?\s+of)\s*(?:₹|rs\.?|inr)?\s*([0-9,]+)", clean_text, re.IGNORECASE)
+            min_cart_req = int(min_cart_m.group(1).replace(",", "")) if min_cart_m else 2500
+            if 0 < pct <= 50 and num_price >= min_cart_req:
                 calculated = (num_price * pct) / 100.0
                 discount_amount = int(min(calculated, 3000))
                 discount_type = "percentage"

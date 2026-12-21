@@ -9,7 +9,7 @@ from dealbot.models import Deal
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
 # Free Gemma 4 26B A4B on OpenRouter. Near-31B quality, but only ~4B parameters
 # run per token, so a short JSON pick or one-sentence caption returns inside
 # the 12s limit. The free 31B route is often queued past that limit, and

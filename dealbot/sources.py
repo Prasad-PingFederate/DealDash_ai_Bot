@@ -1,3 +1,4 @@
+import hashlib
 import html
 import json
 import logging
@@ -146,50 +147,40 @@ FLIPKART_STRIP_PARAMS = {
 
 def unroll_shortlink(url: str, timeout: int = 6) -> str:
     """
-    Detect shortened URLs and resolve redirect chain (HEAD with fallback to GET).
-    Caches resolved destination URLs in memory.
+    Detect shortened URLs and resolve redirect chain safely via monetizer.unshorten_url
+    (SSRF protection, hop cap, TTL cache, no permanent failure caching).
     """
     if not url:
         return ""
     if url in SHORTLINK_CACHE:
         return SHORTLINK_CACHE[url]
 
+    from dealbot.monetizer import SHORTENER_DOMAINS, unshorten_url
+
     parsed = urllib.parse.urlparse(url)
-    domain = parsed.netloc.lower()
-    is_short = any(s in domain for s in SHORTLINK_DOMAINS)
+    host = parsed.netloc.lower().split(":")[0].removeprefix("www.")
+    is_short = host in SHORTENER_DOMAINS or any(host == s or host.endswith("." + s) for s in SHORTLINK_DOMAINS)
     if not is_short:
         return url
 
-    headers = {
-        "User-Agent": USER_AGENT,
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-IN,en-GB;q=0.9,en-US;q=0.8,en;q=0.7",
-    }
-    target = url
-    try:
-        resp = requests.head(url, allow_redirects=True, timeout=timeout, headers=headers)
-        if resp.url and resp.url != url and resp.status_code in (200, 301, 302, 307, 308):
-            target = resp.url
-        elif resp.status_code in (400, 403, 405) or resp.url == url:
-            resp_get = requests.get(url, allow_redirects=True, timeout=timeout, headers=headers, stream=True)
-            if resp_get.url:
-                target = resp_get.url
-            resp_get.close()
-    except requests.RequestException as e:
-        logger.warning(f"Could not unroll shortlink {url}: {e}")
+    # Delegate through a thin adapter so requests.head/get monkeypatches work while keeping SSRF + hop cap
+    class _RequestsProxy:
+        def head(self, u, **kw):
+            return requests.head(u, **kw)
+        def get(self, u, **kw):
+            return requests.get(u, **kw)
 
-    SHORTLINK_CACHE[url] = target
+    target = unshorten_url(url, max_hops=8, timeout=min(float(timeout), 6.0), session=_RequestsProxy())
+    if target and target != url:
+        SHORTLINK_CACHE[url] = target
     return target
 
 
 def expand_and_convert_url(raw_url: Optional[str]) -> tuple[str, str, str]:
     """Extract ASIN or PID and automatically inject user affiliate tracking parameters."""
-    amazon_tag = (
-        os.getenv("AMAZON_PARTNER_TAG")
-        or os.getenv("AMAZON_AFFILIATE_TAG")
-        or os.getenv("AMAZON_TAG")
-        or "dammaiprasad-21"
-    ).strip()
+    from dealbot.monetizer import _host_matches, get_amazon_tag
+
+    amazon_tag = get_amazon_tag()
     flipkart_id = (
         os.getenv("FLIPKART_AFFILIATE_ID")
         or os.getenv("FLIPKART_AFFID")
@@ -203,17 +194,20 @@ def expand_and_convert_url(raw_url: Optional[str]) -> tuple[str, str, str]:
     if not url:
         return "", "deal-empty", "Online Store"
 
-    if not url.lower().startswith(("http://", "https://")):
+    lower_url = url.lower()
+    if lower_url.startswith(("javascript:", "mailto:", "data:", "vbscript:", "file:")):
+        return "", "deal-invalid", "Online Store"
+    if not lower_url.startswith(("http://", "https://")):
         url = "https://" + url
 
     # Unroll shortened URLs
     url = unroll_shortlink(url)
 
     parsed = urllib.parse.urlparse(url)
-    domain = parsed.netloc.lower()
+    domain = parsed.netloc.lower().split(":")[0]
 
-    # 1. Amazon.in Canonicalization
-    if "amazon." in domain:
+    # 1. Amazon.in Canonicalization (exact/suffix host check)
+    if any(_host_matches(domain, d) for d in ("amazon.in", "amazon.com", "amazon.co.uk", "amazon.ae")):
         asin_match = AMAZON_ASIN_REGEX.search(parsed.path)
         if not asin_match:
             asin_match = re.search(r"[?&]asin=([A-Z0-9]{10})", url, re.IGNORECASE)
@@ -222,14 +216,14 @@ def expand_and_convert_url(raw_url: Optional[str]) -> tuple[str, str, str]:
             from dealbot.regions import get_region_config
             target_domain = get_region_config().get("domain", "amazon.in")
             for d_suffix in ("amazon.com", "amazon.co.uk", "amazon.ae", "amazon.in"):
-                if d_suffix in domain:
+                if _host_matches(domain, d_suffix):
                     target_domain = d_suffix
                     break
-            clean_url = f"https://www.{target_domain}/dp/{asin}?tag={amazon_tag}&linkCode=ll1"
+            clean_url = f"https://www.{target_domain}/dp/{asin}?tag={urllib.parse.quote(amazon_tag, safe='-')}&linkCode=ll1"
             return clean_url, f"amz-{asin}", "Amazon"
 
-    # 2. Flipkart Canonicalization
-    if "flipkart.com" in domain:
+    # 2. Flipkart Canonicalization (exact/suffix host check)
+    if _host_matches(domain, "flipkart.com"):
         qs = urllib.parse.parse_qs(parsed.query)
         pid = qs.get("pid", [None])[0]
         if not pid:
@@ -246,10 +240,12 @@ def expand_and_convert_url(raw_url: Optional[str]) -> tuple[str, str, str]:
 
         query_str = urllib.parse.urlencode(clean_qs, doseq=True)
         clean_url = urllib.parse.urlunparse((parsed.scheme, parsed.netloc, parsed.path, "", query_str, ""))
-        deal_id = f"fk-{pid}" if pid else f"fk-{abs(hash(parsed.path))}"
+        stable_path_id = hashlib.sha256(parsed.path.encode("utf-8")).hexdigest()[:10]
+        deal_id = f"fk-{pid}" if pid else f"fk-{stable_path_id}"
         return clean_url, deal_id, "Flipkart"
 
-    return url, f"deal-{abs(hash(url))}", "Online Store"
+    stable_url_id = hashlib.sha256(url.encode("utf-8")).hexdigest()[:10]
+    return url, f"deal-{stable_url_id}", "Online Store"
 
 
 def worth_posting_discount(discount_percent: int, original_price: str, deal_price: str, min_discount: int) -> bool:
@@ -269,7 +265,7 @@ def worth_posting_discount(discount_percent: int, original_price: str, deal_pric
 
 DEFAULT_EXTRA_FEED = "https://www.reddit.com/r/IndiaDeals/.rss"
 PRODUCT_URL = re.compile(
-    r"https?://(?:www\.|dl\.)?(?:amazon\.(?:in|com|co\.uk|ae)|amzn\.to|amzn\.in|flipkart\.com)/[^\s<\"']+",
+    r"https?://(?:www\.|dl\.)?(?:amazon\.(?:in|com|co\.uk|ae)|amzn\.(?:to|in|eu)|a\.co|flipkart\.com|fkrt\.it|tatacliq\.com|plumgoodness\.com|oppo\.com|realme\.com|ajiogram\.ajio\.com|myntr\.it|ajiio\.in|linksredirect\.com|clnk\.in)/[^\s<\"']+",
     re.IGNORECASE,
 )
 
@@ -773,7 +769,8 @@ def fetch_amazon_creators_deals() -> List[Deal]:
     """Search products using Amazon India Creators API."""
     client_id = os.getenv("AMAZON_CREATOR_CLIENT_ID", "").strip()
     client_secret = os.getenv("AMAZON_CREATOR_CLIENT_SECRET", "").strip()
-    partner_tag = os.getenv("AMAZON_PARTNER_TAG", "").strip()
+    from dealbot.monetizer import get_amazon_tag
+    partner_tag = get_amazon_tag(default="").strip()
     keywords = os.getenv("AMAZON_SEARCH_KEYWORDS", "deals;electronics;headphones").split(";")
 
     if not client_id or not client_secret or not partner_tag:

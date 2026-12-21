@@ -66,28 +66,33 @@ def format_whatsapp_deal(deal: Deal) -> str:
 
     lines.append("")
 
-    # Direct Affiliate URL with WhatsApp attribution SubID
+    # Direct Affiliate URL with WhatsApp attribution SubID (block unmonetized URLs)
     raw_url = deal.url or ""
-    res = monetize_url(raw_url, channel="wa", category=getattr(deal, "category", "gen"), deal_id=deal.id)
-    monetized = res.monetized_url or raw_url
-    lines.append(f"🛒 *Buy on {retailer}:*")
-    lines.append(monetized)
+    res = monetize_url(raw_url, channel="wa", category=getattr(deal, "category", "gen"), deal_id=deal.id, allow_unshorten=False)
+    monetized = res.monetized_url if res.is_monetized else ""
+    if monetized:
+        lines.append(f"🛒 *Buy on {retailer}:*")
+        lines.append(monetized)
 
-    # BharatBazaro Product / Comparison Link (valid .html route)
+    # BharatBazaro Product / Comparison Link (valid .html route; also extract ASIN from URL if id is non-ASIN)
+    from dealbot.monetizer import extract_asin
     clean_id = (deal.canonical_product_id or deal.id or "").strip()
     for prefix in ("amazon:", "amz-comm-", "amz-", "flipkart:", "fk-comm-", "fk-"):
         if clean_id.lower().startswith(prefix):
             clean_id = clean_id[len(prefix):]
-    asin_m = re.search(r"([A-Z0-9]{10})", clean_id, re.IGNORECASE)
-    if asin_m and retailer.lower() == "amazon":
-        clean_id = asin_m.group(1).upper()
+    asin_cand = clean_id.upper() if (len(clean_id) == 10 and clean_id.isalnum()) else (extract_asin(monetized or raw_url) or "")
     lines.append("")
     lines.append("📊 *Price History & Alternatives:*")
-    lines.append(f"https://bharatbazaro.com/deal/{clean_id}.html" if clean_id else "https://bharatbazaro.com/")
+    lines.append(f"https://bharatbazaro.com/deal/{asin_cand}.html" if (retailer.lower() == "amazon" and len(asin_cand) == 10) else "https://bharatbazaro.com/")
 
+    from datetime import datetime, timedelta, timezone
+    ist_ts = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %b, %I:%M %p IST")
     lines.append("")
     lines.append("_Forward to your friends before price resets!_")
-    lines.append("_#ad Affiliate Link._")
+    if "amazon" in retailer.lower():
+        lines.append(f"_#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases. Prices accurate as of {ist_ts}._")
+    else:
+        lines.append(f"_#ad Affiliate link. Prices & availability accurate as of {ist_ts}._")
 
     return "\n".join(lines)
 

@@ -150,6 +150,9 @@ def to_bharatbazaro_schema(
     now_ist = datetime.now(IST)
     verified_at = raw.get("verified_at") or now_ist.isoformat()
 
+    # 1. Rating (preserve None when missing — never fabricate fake ratings)
+    rating_raw = raw.get("rating")
+    review_raw = raw.get("review_count")
     v_info = verdict or {}
     item = {
         "id": f"amazon:{asin}" if asin else str(raw.get("id") or "deal-unknown"),
@@ -170,16 +173,16 @@ def to_bharatbazaro_schema(
         "discount_pct": discount,
         "effective_discount_pct": discount,
         "savings_inr": max(0.0, mrp - price) if mrp > price else 0.0,
-        "rating": float(raw.get("rating") or 4.0),
-        "review_count": int(raw.get("review_count") or 100),
-        "score": int(raw.get("score") or 75),
-        "buy_confidence": int(raw.get("buy_confidence") or 90),
+        "rating": float(rating_raw) if rating_raw is not None else None,
+        "review_count": int(review_raw) if review_raw is not None else None,
+        "score": int(raw["score"]) if raw.get("score") is not None else None,
+        "buy_confidence": int(raw["buy_confidence"]) if raw.get("buy_confidence") is not None else None,
         "is_loot": bool(raw.get("is_loot", False)),
         "is_fresh": True,
         "verified_at": verified_at,
         "updated_at_ist": now_ist.strftime("%Y-%m-%d %H:%M IST"),
         "campaign_badge": raw.get("campaign_badge") or "VERIFIED DROP",
-        "campaign_cta": raw.get("campaign_cta") or "Grab Deal on Amazon",
+        "campaign_cta": raw.get("campaign_cta") or ("Grab Deal on Amazon" if asin else "Grab Deal"),
         "verdict": v_info.get("verdict") or raw.get("verdict") or "Verified Deal",
         "badge_tier": v_info.get("badge_tier") or raw.get("badge_tier") or "good",
         "source": source,

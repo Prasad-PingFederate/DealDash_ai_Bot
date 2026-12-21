@@ -60,7 +60,8 @@ def test_amazon_scraper_parses_deals_and_preserves_variants():
     assert "ascsubtag=bot_tg_" in samsung_deal.url
 
 
-def test_flipkart_scraper_parses_deals_and_preserves_pid_lid():
+def test_flipkart_scraper_parses_deals_and_preserves_pid_lid(monkeypatch):
+    monkeypatch.setenv("FLIPKART_AFFILIATE_ID", "testfkid")
     scraper = FlipkartDealScraper()
 
     mock_html = """
@@ -87,6 +88,7 @@ def test_flipkart_scraper_parses_deals_and_preserves_pid_lid():
 def test_aggregator_scraper_cuelinks_and_earnkaro(monkeypatch):
     monkeypatch.setenv("CUELINKS_API_TOKEN", "valid_test_token")
     monkeypatch.setenv("CUELINKS_PUB_ID", "12345")
+    monkeypatch.setenv("CUELINKS_APPROVED_DOMAINS", "myntra.com")
     scraper = AggregatorDealScraper()
 
     mock_cuelinks_json = {

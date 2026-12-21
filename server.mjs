@@ -2,7 +2,7 @@ import http from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildPlan, shouldCapture } from "./src/lib/social-engine.mjs";
+import { buildPlan, getAffiliateTag, shouldCapture } from "./src/lib/social-engine.mjs";
 
 const HOST = "0.0.0.0";
 const PORT = Number(process.env.PORT) || 3000;
@@ -38,25 +38,34 @@ function estimateCommissionRate(deal) {
   const cat = String(deal?.category || "").toLowerCase();
   const title = String(deal?.title || "").toLowerCase();
   const blob = `${cat} ${title}`;
-  if (/(beauty|fashion|apparel|shoe|sneaker|watch|luggage|handbag|serum|shampoo|lipstick|kurta|jeans|shirt)/.test(blob)) {
+  // Aligned with dealbot/commission_config.json (exclusions -> 0, audio/electronics -> 1.5%, default -> 3%)
+  if (/(gift card|gift voucher|e-gift|gold coin|silver coin|bullion|recharge|bill payment)/.test(blob)) {
+    return 0;
+  }
+  if (/(beauty|fashion|apparel|clothing|shoe|shoes|footwear|sneaker|watch|luggage|handbag|serum|shampoo|lipstick|kurta|jeans|shirt|grooming)/.test(blob)) {
     return 0.08;
   }
   if (/(home|kitchen|cookware|mixer|grinder|fan|kettle|iron|cooker|appliance|toy|baby|kids|furniture|bedsheet)/.test(blob)) {
     return 0.06;
   }
-  if (/(grocery|pantry|coffee|tea|oil|detergent|personal care|soap|fmcg|almond|ghee)/.test(blob)) {
+  if (/(grocery|gourmet|pantry|coffee|tea|oil|detergent|personal care|soap|fmcg|almond|ghee|book)/.test(blob)) {
     return 0.05;
   }
-  if (/(audio|headphone|earbud|speaker|soundbar|fitness|health)/.test(blob)) {
+  if (/(fitness|sport)/.test(blob)) {
     return 0.04;
   }
-  return 0.02;
+  if (/(electronics|audio|headphone|earbud|speaker|soundbar|smartwatch|camera|laptop|computer|mobile|smartphone)/.test(blob)) {
+    return 0.015;
+  }
+  return 0.03;
 }
 
 function estimateCommissionInr(deal) {
   const price = Number(deal?.effective_price || deal?.current_price || 0);
   if (!Number.isFinite(price) || price <= 0) return 0;
-  return Math.round(price * estimateCommissionRate(deal) * 100) / 100;
+  const rate = estimateCommissionRate(deal);
+  if (rate <= 0) return 0;
+  return Math.round(Math.min(price * rate, 1500) * 100) / 100;
 }
 
 function buildShareCopy(deal) {
@@ -64,13 +73,21 @@ function buildShareCopy(deal) {
   const price = formatInr(deal?.effective_price);
   const disc = deal?.effective_discount_pct || deal?.discount_pct || 0;
   const asin = String(deal?.asin || "").trim().toUpperCase();
-  const link = asin && asin.length === 10
-    ? `https://www.amazon.in/dp/${asin}?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-manual`
-    : "https://bharatbazaro.com/collections/loot-of-the-day.html";
-  const page = asin && asin.length === 10
+  const rawAff = String(deal?.affiliate_url || "").trim();
+  const isNonAmazon = Boolean(rawAff) && !/amazon\.|amzn\./i.test(rawAff);
+  const tag = getAffiliateTag();
+  const link = isNonAmazon
+    ? rawAff
+    : asin && asin.length === 10
+      ? `https://www.amazon.in/dp/${asin}?tag=${encodeURIComponent(tag)}&linkCode=ll1&ascsubtag=bb-manual`
+      : "https://bharatbazaro.com/collections/loot-of-the-day.html";
+  const page = !isNonAmazon && asin && asin.length === 10
     ? `https://bharatbazaro.com/deal/${asin}.html`
     : "https://bharatbazaro.com/";
-  return `🔥 ${title}\n💰 Deal Price: ${price}${disc ? ` (${disc}% OFF)` : ""}\n🛒 Grab on Amazon: ${link}\n📊 Price History: ${page}\n#ad As an Amazon Associate I earn from qualifying purchases.`;
+  const discLine = isNonAmazon
+    ? "#ad Affiliate link - prices & stock may change quickly."
+    : "#ad As an Amazon Associate I earn from qualifying purchases.";
+  return `🔥 ${title}\n💰 Deal Price: ${price}${disc ? ` (${disc}% OFF)` : ""}\n🛒 Grab Deal: ${link}\n📊 Price History: ${page}\n${discLine}`;
 }
 
 function buildRevenueSummary(deals, payableDeals, plan) {
@@ -259,7 +276,7 @@ function renderDashboard() {
         <h1>DealDash Affiliate Bot</h1>
         <p class="sub">Autonomous Revenue Engine · Last updated: ${escapeHtml(stats.last_updated_ist || "Local data")}</p>
       </div>
-      <span class="tag">Amazon Tag: dammaiprasad-21</span>
+      <span class="tag">Amazon Tag: ${escapeHtml(getAffiliateTag())}</span>
     </header>
 
     <section class="kpis">
@@ -278,7 +295,7 @@ function renderDashboard() {
         <div class="guard"><b>Associates Compliant:</b> Mandatory IST price/availability timestamps added to every Amazon post.</div>
         <div class="guard"><b>0%-Commission Filter:</b> Smartphones, gift cards, and bullion blocked across Telegram &amp; Reels feeds.</div>
         <div class="guard"><b>Cookie-Activator Bundle:</b> Daily 09:00 IST ₹199 impulse bundle plants 24h Amazon cart cookies.</div>
-        <div class="guard"><b>Cuelinks 341273 Gated:</b> Broken redirects blocked until approval is enabled.</div>
+        <div class="guard"><b>Cuelinks Keyless Guard:</b> cid=343988 restricted to verified stores; pending channel 341273 gated.</div>
       </div>
     </section>
 

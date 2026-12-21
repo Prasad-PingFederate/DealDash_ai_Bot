@@ -1,4 +1,14 @@
-export const AFFILIATE_TAG = "dammaiprasad-21";
+export function getAffiliateTag(env = typeof process !== "undefined" ? process.env : {}) {
+  return (
+    env?.AMAZON_TAG?.trim() ||
+    env?.AMAZON_AFFILIATE_TAG?.trim() ||
+    env?.AMAZON_PARTNER_TAG?.trim() ||
+    env?.AMAZON_ASSOCIATE_TAG?.trim() ||
+    "dammaiprasad-21"
+  );
+}
+
+export const AFFILIATE_TAG = getAffiliateTag();
 export const FEED_URL = "https://bharatbazaro.com/data/live_deals.json";
 
 const ACCESSORY =
@@ -99,13 +109,27 @@ export function shortName(title) {
   return `${cut.slice(0, 75).replace(/\s+\S*$/, "")}\u2026`;
 }
 
-export function affiliateLink(asin, channel) {
-  const params = new URLSearchParams({ tag: AFFILIATE_TAG, linkCode: "ll1", ascsubtag: SUBTAG[channel] });
+export function affiliateLink(asinOrDeal, channel) {
+  const tag = getAffiliateTag();
+  const subtag = SUBTAG[channel] ?? "bb-social";
+  if (asinOrDeal && typeof asinOrDeal === "object") {
+    const rawAff = String(asinOrDeal.affiliate_url ?? "").trim();
+    if (rawAff && !/amazon\.|amzn\./i.test(rawAff)) {
+      return rawAff;
+    }
+    const asin = String(asinOrDeal.asin ?? "").trim();
+    if (!asin) return rawAff || "https://bharatbazaro.com/";
+    const params = new URLSearchParams({ tag, linkCode: "ll1", ascsubtag: subtag });
+    return `https://www.amazon.in/dp/${asin}?${params.toString()}`;
+  }
+  const asin = String(asinOrDeal ?? "").trim();
+  const params = new URLSearchParams({ tag, linkCode: "ll1", ascsubtag: subtag });
   return `https://www.amazon.in/dp/${asin}?${params.toString()}`;
 }
 
 export function captionFor(deal, channel, links) {
-  const link = affiliateLink(deal.asin ?? "", channel);
+  const link = affiliateLink(deal, channel);
+  const isAmazon = /amazon\.|amzn\./i.test(link);
   const price = inr(deal.effective_price ?? 0);
   const mrp = inr(deal.mrp ?? 0);
   const off = Math.round(deal.effective_discount_pct ?? deal.discount_pct ?? 0);
@@ -113,18 +137,24 @@ export function captionFor(deal, channel, links) {
   const coupon = deal.coupon_text ? ` ${deal.coupon_text} on the Amazon page.` : "";
   const footer = followFooter(links);
   if (channel === "x") {
-    const full = `#ad ${name} is ${price} (MRP ${mrp}, ${off}% off).${coupon} Affiliate, no extra cost.\n${link}${footer}`;
+    const discLine = isAmazon ? "As an Amazon Associate I earn from qualifying purchases." : "Affiliate link.";
+    const full = `#ad ${name} is ${price} (MRP ${mrp}, ${off}% off).${coupon} ${discLine}\n${link}${footer}`;
     if (full.length <= 280) return full;
     const short = `#ad ${name} ${price} (${off}% off). Affiliate.\n${link}`;
     return short.length + footer.length <= 280 ? `${short}${footer}` : short;
   }
-  return `#ad ${name} is ${price} (MRP ${mrp}, ${off}% off).${coupon}\nI earn a commission if you buy. No extra cost to you.\n${link}${footer}`;
+  const disclosure = isAmazon
+    ? "As an Amazon Associate I earn from qualifying purchases."
+    : "Affiliate link - prices & stock may change quickly.";
+  return `#ad ${name} is ${price} (MRP ${mrp}, ${off}% off).${coupon}\n${disclosure}\n${link}${footer}`;
 }
 
 function eligible(deal) {
   if (!deal.asin || !deal.title) return false;
   if (!shouldCapture(deal)) return false;
   if (deal.expired || deal.price_spiked) return false;
+  if (deal.is_fresh === false) return false;
+  if (typeof deal.age_hours === "number" && deal.age_hours > 48) return false;
   if (/^\[HDFC/i.test(deal.title)) return false;
   if ((deal.effective_price ?? 0) <= 0) return false;
   return true;

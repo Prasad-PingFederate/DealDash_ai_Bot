@@ -123,7 +123,7 @@ def generate_budget_bundle(
     slug_path = slug if slug.endswith(".html") else f"{slug}.html"
     collection_url = f"https://bharatbazaro.com/collections/{slug_path}"
 
-    title = f"🔥 Today's Top {len(selected_deals)} Deals Under ₹{max_price} (Free Delivery Eligible)"
+    title = f"🔥 Today's Top {len(selected_deals)} Deals Under ₹{max_price}"
 
     return CuratedBundle(
         max_price=max_price,
@@ -151,11 +151,11 @@ def format_bundle_telegram_message(bundle: CuratedBundle) -> str:
             title_short = title_short[:62] + "..."
 
         aff_url = getattr(deal, "url", "#")
-        # Ensure SubID has bundle attribution
-        if "ascsubtag=" not in aff_url:
-            res = monetize_url(aff_url, channel="bundle", category=getattr(deal, "category", "bundle"), deal_id=deal.id)
-            if res.monetized_url:
-                aff_url = res.monetized_url
+        # Always enforce bundle channel attribution SubID and block unmonetized URLs
+        res = monetize_url(aff_url, channel="bundle", category=getattr(deal, "category", "bundle"), deal_id=deal.id, allow_unshorten=False)
+        if not res.is_monetized or not res.monetized_url:
+            continue
+        aff_url = res.monetized_url
 
         price_str = f"₹{price:,}" if price else "Loot Price"
         mrp_str = f" <s>₹{mrp:,}</s>" if mrp and price and mrp > price else ""
@@ -163,13 +163,14 @@ def format_bundle_telegram_message(bundle: CuratedBundle) -> str:
 
         lines.append(f"<b>{idx}. {html.escape(title_short, quote=False)}</b>")
         lines.append(f"💰 <b>{price_str}</b>{mrp_str}{disc_str}")
-        lines.append(f"🛒 <a href=\"{aff_url}\"><b>Buy on {html.escape(deal.retailer or 'Amazon')}</b></a>")
+        lines.append(f"🛒 <a href=\"{html.escape(aff_url, quote=True)}\"><b>Buy on {html.escape(deal.retailer or 'Amazon')}</b></a>")
         lines.append("")
 
+    ist_ts = datetime.now(IST).strftime("%d %b, %I:%M %p IST")
     lines.append(f"👉 <b>Explore 100+ Deals Under ₹{bundle.max_price}:</b>")
-    lines.append(f"<a href=\"{bundle.collection_url}\"><b>View Full BharatBazaro Under-₹{bundle.max_price} Collection</b></a>")
+    lines.append(f"<a href=\"{html.escape(bundle.collection_url, quote=True)}\"><b>View Full BharatBazaro Under-₹{bundle.max_price} Collection</b></a>")
     lines.append("")
-    lines.append("<i>#ad Affiliate links. Prices & availability accurate at post time.</i>")
+    lines.append(f"<i>#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases. Prices &amp; availability accurate as of {ist_ts} and subject to change.</i>")
 
     return "\n".join(lines)
 
@@ -192,10 +193,10 @@ def format_bundle_whatsapp_message(bundle: CuratedBundle) -> str:
             title_short = title_short[:57] + "..."
 
         aff_url = getattr(deal, "url", "#")
-        if "ascsubtag=" not in aff_url:
-            res = monetize_url(aff_url, channel="wa_bundle", category=getattr(deal, "category", "bundle"), deal_id=deal.id)
-            if res.monetized_url:
-                aff_url = res.monetized_url
+        res = monetize_url(aff_url, channel="wa_bundle", category=getattr(deal, "category", "bundle"), deal_id=deal.id, allow_unshorten=False)
+        if not res.is_monetized or not res.monetized_url:
+            continue
+        aff_url = res.monetized_url
 
         price_str = f"₹{price:,}" if price else "Loot"
         mrp_str = f" ~₹{mrp:,}~" if mrp and price and mrp > price else ""
@@ -206,7 +207,10 @@ def format_bundle_whatsapp_message(bundle: CuratedBundle) -> str:
         lines.append(f"• 🛒 Link: {aff_url}")
         lines.append("")
 
+    ist_ts = datetime.now(IST).strftime("%d %b, %I:%M %p IST")
     lines.append(f"👉 *Explore All Under ₹{bundle.max_price}:*")
     lines.append(bundle.collection_url)
+    lines.append("")
+    lines.append(f"_#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases. Prices accurate as of {ist_ts}._")
 
     return "\n".join(lines)

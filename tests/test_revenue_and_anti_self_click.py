@@ -319,13 +319,28 @@ class TestAntiSelfClickAndMonetization(unittest.TestCase):
             discount_percent=60,
             category="fashion",
         )
-        caption = format_caption(deal)
-        self.assertIn("tag=customtag-21", caption)
-        self.assertIn("ascsubtag=bot_tg_fashion_B0BS1QCFHX", caption)
-        self.assertIn("th=1", caption)
-        self.assertIn("psc=1", caption)
-        self.assertIn("Product prices and availability are accurate as of", caption)
-        self.assertIn("IST and are subject to change.", caption)
+        with patch.dict(os.environ, {"AMAZON_TAG": "customtag-21"}, clear=False):
+            caption = format_caption(deal)
+            self.assertIn("tag=customtag-21", caption)
+            self.assertIn("ascsubtag=bot_tg_fashion_B0BS1QCFHX", caption)
+            self.assertIn("th=1", caption)
+            self.assertIn("psc=1", caption)
+            self.assertIn("Product prices and availability are accurate as of", caption)
+            self.assertIn("IST and are subject to change.", caption)
+            # Foreign competitor tag must be overwritten by configured AMAZON_TAG
+            foreign_deal = Deal(
+                id="amz-B0BS1QCFHX",
+                retailer="Amazon",
+                title="Puma Men Running Shoes Size 9",
+                url="https://www.amazon.in/dp/B0BS1QCFHX?tag=foreign-21&ascsubtag=bot_tg_fashion_B0BS1QCFHX&th=1&psc=1",
+                current_price="₹1,999",
+                original_price="₹4,999",
+                discount_percent=60,
+                category="fashion",
+            )
+            f_caption = format_caption(foreign_deal)
+            self.assertIn("tag=customtag-21", f_caption)
+            self.assertNotIn("foreign-21", f_caption)
 
         ok_resp = MagicMock(status_code=200)
         ok_resp.json.return_value = {"result": {"message_id": 77}}

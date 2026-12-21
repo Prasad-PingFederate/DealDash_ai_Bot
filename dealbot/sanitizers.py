@@ -157,7 +157,7 @@ def sanitize_and_dedupe_deals(
 
         # Prefer real median baseline when available; never trust mismatched scraped %
         baseline = median_90d if (median_90d and median_90d > price) else mrp
-        real_discount = compute_discount_pct(price, mrp if mrp > price else baseline)
+        real_discount = compute_discount_pct(price, baseline)
 
         category = str(raw.get("category") or "general").strip().lower()
         if not is_valid_category_item(category, title):

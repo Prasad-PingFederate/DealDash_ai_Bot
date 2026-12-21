@@ -1038,7 +1038,13 @@ def format_caption(deal: Deal, copywriter: Optional[AICopywriter] = None) -> str
     wa_link = os.getenv("WHATSAPP_CHANNEL_LINK", "https://chat.whatsapp.com/GspHsCGTRm29orUszbuvh3?s=cl&p=a&mlu=4&ilr=4&iam=2")
     x_link = os.getenv("X_ACCOUNT_LINK", "https://x.com/PrasadDammai")
     rd_link = os.getenv("REDDIT_COMMUNITY_LINK", "https://www.reddit.com/r/Indiashopping/")
-    lines.append(f'👉 <b>Follow DealDash AI:</b> <a href="{tg_link}">Telegram</a> · <a href="{wa_link}">WhatsApp</a> · <a href="{x_link}">X</a> · <a href="{rd_link}">Reddit</a>')
+    lines.append(
+        f'👉 <b>Follow DealDash AI:</b> '
+        f'<a href="{html.escape(tg_link, quote=True)}">Telegram</a> · '
+        f'<a href="{html.escape(wa_link, quote=True)}">WhatsApp</a> · '
+        f'<a href="{html.escape(x_link, quote=True)}">X</a> · '
+        f'<a href="{html.escape(rd_link, quote=True)}">Reddit</a>'
+    )
     lines.append("")
     if "amazon" in (deal.retailer or "").lower():
         ist_ts = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %b, %I:%M %p IST")
@@ -1076,24 +1082,20 @@ def _build_amazon_affiliate_url(
     if not asin:
         return url
 
-    default_tag = (
-        os.getenv("AMAZON_TAG")
-        or os.getenv("AMAZON_AFFILIATE_TAG")
-        or os.getenv("AMAZON_PARTNER_TAG")
-        or "dammaiprasad-21"
-    ).strip()
+    from dealbot.monetizer import get_amazon_tag
+    default_tag = get_amazon_tag()
 
     parsed = urllib.parse.urlparse(url) if url.startswith("http") else None
     existing_qs = urllib.parse.parse_qs(parsed.query, keep_blank_values=False) if parsed else {}
 
-    # Respect existing valid tag if already set on a monetized URL; otherwise apply configured env tag
-    tag = (existing_qs.get("tag", [None])[0] or default_tag).strip()
+    # Always enforce our configured Amazon Associates tag (never keep a foreign/competitor tag=)
+    tag = default_tag
     existing_subtag = (existing_qs.get("ascsubtag", [None])[0] or "").strip()
     if existing_subtag:
-        ascsubtag = existing_subtag
+        ascsubtag = existing_subtag[:50]
     else:
         safe_cat = re.sub(r"[^a-z0-9_-]+", "", (category or "").lower())[:16]
-        ascsubtag = f"bb-tg-{safe_cat}" if safe_cat else "bb-telegram"
+        ascsubtag = f"tg-deal-{safe_cat}" if safe_cat else "tg-deal"
 
     params = [
         ("tag", tag),
@@ -1185,7 +1187,7 @@ def send_telegram_deal(deal: Deal, dry_run: bool = True, copywriter: Optional[AI
     disc_part = f" ({deal.discount_percent}% OFF)" if deal.discount_percent else ""
     buy_text = f"🛒 Grab Deal @ {disp_price}{disc_part}" if disp_price else f"🛒 Buy Now on {deal.retailer or 'Store'}"
     tg_url = deal.url or "#"
-    if asin and len(asin) == 10 and (not tg_url or tg_url == "#" or "tag=" not in tg_url):
+    if asin and len(asin) == 10:
         tg_url = _build_amazon_affiliate_url(
             tg_url,
             deal_id=deal.id,
@@ -1213,9 +1215,15 @@ def send_telegram_deal(deal: Deal, dry_run: bool = True, copywriter: Optional[AI
     _bharat_u = f"https://bharatbazaro.com/deal/{asin}.html?utm_source=telegram" if (asin and len(asin) == 10) else "https://bharatbazaro.com/?utm_source=telegram"
     _wa_txt = f"🔥 LOOT DEAL: {deal.title or 'Deal'}\n💰 Grab @ {disp_price or 'Best Price'}{disc_part}\n📊 Price History & Link: {_bharat_u}"
     
-    # Telegram Native Viral Share URL
-    _chat_user = os.getenv("TELEGRAM_CHAT_ID", "@Flash_Deals_Flipkart_Amazon").lstrip("@")
-    _deal_tg_url = f"https://t.me/{_chat_user}"
+    # Telegram Native Viral Share URL (avoid broken t.me/-100... for private numeric chat IDs)
+    _raw_chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+    _fallback_link = os.getenv("TELEGRAM_CHANNEL_LINK", "https://t.me/Flash_Deals_Flipkart_Amazon").strip()
+    if _raw_chat.startswith("@") and len(_raw_chat) > 1:
+        _deal_tg_url = f"https://t.me/{_raw_chat.lstrip('@')}"
+    elif _raw_chat and not _raw_chat.lstrip("-").isdigit():
+        _deal_tg_url = f"https://t.me/{_raw_chat}"
+    else:
+        _deal_tg_url = _fallback_link
     _share_msg = f"🚨 LOOT DEAL ALERT! {deal.title[:80]} at {disp_price}{disc_part}! Check live deal:"
     _tg_share = f"https://t.me/share/url?url={urllib.parse.quote(_deal_tg_url)}&text={urllib.parse.quote(_share_msg)}"
 
@@ -1235,9 +1243,32 @@ def send_telegram_deal(deal: Deal, dry_run: bool = True, copywriter: Optional[AI
     inline_rows.append(row_worth)
     reply_markup = {"inline_keyboard": inline_rows}
 
-    # Guard against Telegram length limits (4096 char limit for text)
+    # Guard against Telegram length limits (4096 char limit) while keeping valid HTML & disclosure intact
+    def _safe_truncate_tg_html(text: str, limit: int = 3950) -> str:
+        if len(text) <= limit:
+            return text
+        blocks = text.split("\n\n")
+        if len(blocks) >= 2 and ("#ad" in blocks[-1] or "Amazon Associate" in blocks[-1]):
+            tail = "\n\n" + blocks[-1]
+            head_budget = max(100, limit - len(tail) - 4)
+            head = "\n\n".join(blocks[:-1])[:head_budget]
+            head = re.sub(r"<[^>]*$", "", head)
+            for tag_name in ("b", "i", "s", "del", "code", "a"):
+                opens = len(re.findall(rf"<{tag_name}(?:\s[^>]*)?>", head))
+                closes = len(re.findall(rf"</{tag_name}>", head))
+                if opens > closes:
+                    head += f"</{tag_name}>" * (opens - closes)
+            return head.rstrip() + "..." + tail
+        cut = re.sub(r"<[^>]*$", "", text[:limit])
+        for tag_name in ("b", "i", "s", "del", "code", "a"):
+            opens = len(re.findall(rf"<{tag_name}(?:\s[^>]*)?>", cut))
+            closes = len(re.findall(rf"</{tag_name}>", cut))
+            if opens > closes:
+                cut += f"</{tag_name}>" * (opens - closes)
+        return cut + "\n..."
+
     if len(caption) > 4000:
-        caption = caption[:3950] + "\n..."
+        caption = _safe_truncate_tg_html(caption, 3950)
 
     try:
         # If image is present and caption fits in Telegram's 1024 char limit for photos, try sendPhoto
@@ -1300,13 +1331,11 @@ def send_top_live_deals_digest(
         return False
 
     from dealbot.regions import get_region_config, get_currency_symbol
+    from dealbot.monetizer import get_amazon_tag
     cfg = get_region_config()
     curr_sym = get_currency_symbol()
-    partner_tag = (
-        os.getenv("AMAZON_AFFILIATE_TAG")
-        or os.getenv("AMAZON_PARTNER_TAG")
-        or "dammaiprasad-21"
-    ).strip()
+    partner_tag = get_amazon_tag()
+    ist_ts = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %b, %I:%M %p IST")
 
     lines = [
         f"🏆 <b>TODAY'S TOP {len(deals)} STILL-LIVE MEGA DEALS</b> 🔥",
@@ -1329,7 +1358,7 @@ def send_top_live_deals_digest(
             m = re.search(r"<b>([^<]{5,80})</b>", caption)
             title = m.group(1).strip() if m else deal_id
 
-        # Build affiliate URL
+        # Build affiliate URL with digest attribution sub-ID
         asin = None
         if deal_id.startswith("amz-"):
             asin = deal_id.replace("amz-", "")
@@ -1337,14 +1366,14 @@ def send_top_live_deals_digest(
             asin = d["canonical_product_id"].replace("amazon:", "")
 
         if asin:
-            aff_url = f"https://www.{cfg.get('domain', 'amazon.in')}/dp/{asin}?tag={partner_tag}&linkCode=ll1"
+            aff_url = f"https://www.{cfg.get('domain', 'amazon.in')}/dp/{asin}?tag={partner_tag}&linkCode=ll1&ascsubtag=tg-digest"
         else:
             href_m = re.search(r'href="([^"]+)"', caption)
             aff_url = href_m.group(1) if href_m else "#"
 
         price_str = f"<b>{curr_sym}{price:,}</b>" if price else ""
         disc_str = f"({discount}% OFF)" if discount else ""
-        lines.append(f"{idx}. <b>{html.escape(title[:65], quote=False)}</b> — {price_str} {disc_str} — <a href=\"{html.escape(aff_url)}\"><b>Grab Here</b></a>")
+        lines.append(f"{idx}. <b>{html.escape(title[:65], quote=False)}</b> — {price_str} {disc_str} — <a href=\"{html.escape(aff_url, quote=True)}\"><b>Grab Here</b></a>")
 
     lines.append("")
     tg_link = os.getenv("TELEGRAM_CHANNEL_LINK", "https://t.me/Flash_Deals_Flipkart_Amazon")
@@ -1352,10 +1381,13 @@ def send_top_live_deals_digest(
     x_link = os.getenv("X_ACCOUNT_LINK", "https://x.com/PrasadDammai")
     rd_link = os.getenv("REDDIT_COMMUNITY_LINK", "https://www.reddit.com/r/Indiashopping/")
     lines.append("👉 <b>Follow DealDash AI Everywhere:</b>")
-    lines.append(f'📲 <a href="{tg_link}">Telegram Channel</a> | 💬 <a href="{wa_link}">WhatsApp Group</a>')
-    lines.append(f'🐦 <a href="{x_link}">X (Twitter) Profile</a> | 🌐 <a href="{rd_link}">Reddit Community</a> | ⚡ <a href="https://bharatbazaro.com">Live 24x7 Radar</a>')
+    lines.append(f'📲 <a href="{html.escape(tg_link, quote=True)}">Telegram Channel</a> | 💬 <a href="{html.escape(wa_link, quote=True)}">WhatsApp Group</a>')
+    lines.append(f'🐦 <a href="{html.escape(x_link, quote=True)}">X (Twitter) Profile</a> | 🌐 <a href="{html.escape(rd_link, quote=True)}">Reddit Community</a> | ⚡ <a href="https://bharatbazaro.com">Live 24x7 Radar</a>')
     lines.append("")
-    lines.append("<i>⚡ Prices and coupons fluctuate rapidly. Forward to friends before these deals expire!</i>")
+    lines.append(
+        f"<i>#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases. "
+        f"Product prices and availability are accurate as of {ist_ts} and are subject to change.</i>"
+    )
     lines.append("")
     lines.append(html.escape(format_hinglish_whatsapp_top5(deals), quote=False))
     digest_html = "\n".join(lines)
@@ -1417,9 +1449,11 @@ def format_hinglish_whatsapp_top5(deals: list) -> str:
         p_txt = f"{curr}{int(price):,}" if str(price).isdigit() else str(price)
         d_txt = f" ({disc}% Ki Badi Bachat!)" if disc else ""
         lines.append(f"{idx}️⃣ *{title}* — Sirf *{p_txt}*{d_txt}")
+    ist_ts = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %b, %I:%M %p IST")
     lines.append("")
     lines.append("👉 *Live Price History & Direct Links:* https://bharatbazaro.com/?utm_source=whatsapp_hinglish")
     lines.append("📲 *Apne Family & Friends WhatsApp Group mein turant forward karein isse pehle stock khatam ho jaye!*")
+    lines.append(f"_#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases. Prices accurate as of {ist_ts}._")
     return "\n".join(lines)
 
 
@@ -1438,7 +1472,8 @@ def send_and_pin_daily_promo_pack(store=None, chat_id: str = None, token: str = 
     msg_text = (
         f"📋 <b>DAILY DEAL RADAR &amp; HINGLISH WHATSAPP PACK ({ist_today})</b>\n\n"
         f"{html.escape(hinglish_block, quote=False)}\n\n"
-        f"🌐 <a href=\"https://bharatbazaro.com/deals/{ist_today}.html\"><b>Open Amazon Deals Today ({ist_today})</b></a>"
+        f"🌐 <a href=\"https://bharatbazaro.com/deals/{ist_today}.html\"><b>Open Amazon Deals Today ({ist_today})</b></a>\n\n"
+        f"<i>#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases. Prices and availability are subject to change.</i>"
     )
     if dry_run:
         return True
@@ -1477,38 +1512,14 @@ def send_and_pin_daily_promo_pack(store=None, chat_id: str = None, token: str = 
     return False
 
 
-# === CLEAN NO-PHONE & RANKING WRAPPER ===
-import re as _bb_re
-
-_BB_ACC_ALLOW = _bb_re.compile(
-    r"\b(case|cover|back\s*cover|tempered|glass|screen\s*protector|charger|adapter|cable|cord|power\s*bank|earbuds|tws|neckband|headphone|earphone|smartwatch|watch|holder|stand|tripod|skin|ssd|memory\s*card|sd\s*card|pendrive|tv|television|refrigerator|fridge|washing\s*machine|microwave|monitor|soundbar|speaker|trimmer|shaver|iron|geyser|mixer|kettle|flask|bottle|cooker|pan|shoe|sneaker|bag|backpack)\b",
-    _bb_re.I,
-)
-_BB_PH_BLOCK = _bb_re.compile(
-    r"\b(smartphone|5g\s*phone|mobile\s*phone|iphone\s*(1[1-9]|[6789]|se|pro|max|plus|air)|galaxy\s*(s2\d|m\d\d|f\d\d|a\d\d|z\s*fold|z\s*flip)|oneplus\s*(1[0-5]|nord)|redmi\s*(note|\d+\s*[ac5g]|a\d)|iqoo\s*(z\d|neo|1\d)|poco\s*[mxcf]\d|realme\s*(narzo|\d+\s*pro|gt|p\d)|vivo\s*[vtpy]\d\d|oppo\s*(reno|f\d\d|a\d\d|k\d\d)|motorola\s*(edge|moto\s*g|razr)|nothing\s*phone|\d+\s*gb\s*ram\b|\b(64|128|256|512)\s*gb\s*(rom|storage))\b",
-    _bb_re.I,
-)
-
-def is_zero_commission_phone(title: str, category: str = "") -> bool:
-    t = str(title or "")
-    c = str(category or "").lower().strip()
-    if _BB_ACC_ALLOW.search(t):
-        return False
-    if c in ("mobile", "mobiles", "smartphone", "smartphones", "phones"):
-        return True
-    return bool(_BB_PH_BLOCK.search(t))
+# === CLEAN NO-PHONE WRAPPER (reuses canonical helper from dealbot.agent) ===
+from dealbot.agent import is_zero_commission_phone  # noqa: E402
 
 _orig_send_telegram_deal = send_telegram_deal
 
 def send_telegram_deal(deal, dry_run: bool = True, copywriter=None):
     if is_zero_commission_phone(getattr(deal, "title", ""), getattr(deal, "category", "")):
         logger.info(f"[No-Phone Gate] Skipped 0%-commission smartphone: {getattr(deal, 'title', '')}")
-        return False, None, ""
-    _pct = offer_percent(deal) or int(getattr(deal, "discount_percent", 0) or 0)
-    _price = parse_rupees(getattr(deal, "current_price", None)) or 9999
-    _has_disc = bool(getattr(deal, "original_price", None) or getattr(deal, "discount_percent", None))
-    if _has_disc and _pct < 25 and _price > 199 and not getattr(deal, "is_loot", False):
-        logger.info(f"[Ranking Gate] Blocked low-discount deal ({_pct}% OFF): {getattr(deal, 'title', '')}")
         return False, None, ""
     return _orig_send_telegram_deal(deal, dry_run=dry_run, copywriter=copywriter)
 

@@ -137,7 +137,9 @@ def test_monetize_verified_cuelinks_stores(monkeypatch, url, expected_store):
     monkeypatch.delenv("AFFILIATE_REDIRECT_TEMPLATE", raising=False)
     monkeypatch.delenv("FLIPKART_AFFID", raising=False)
 
-    res = monetize_url(url, source="telegram", verdict="good_buy", allow_unshorten=False)
+    # Ajio Gram has social_allowed=false in data/cuelinks_campaigns.json, so use channel="web" here
+    channel = "web" if "ajiogram.ajio.com" in url else "tg"
+    res = monetize_url(url, channel=channel, source="telegram", verdict="good_buy", allow_unshorten=False)
     assert res.is_monetized is True
     assert f"linksredirect.com/?cid={DEFAULT_CUELINKS_CID}" in res.monetized_url
     assert "subid=telegram_good_buy" in res.monetized_url
@@ -172,10 +174,15 @@ def test_monetize_blocks_unapproved_cuelinks_stores(monkeypatch, url):
 
 def test_monetize_ajiogram_coerces_homepage(monkeypatch):
     monkeypatch.setenv("CUELINKS_PUB_ID", DEFAULT_CUELINKS_CID)
-    res = monetize_url("https://ajiogram.ajio.com/some/deep/product", allow_unshorten=False)
-    assert res.is_monetized is True
-    assert "url=https%3A%2F%2Fajiogram.ajio.com%2F" in res.monetized_url
-    assert "deep" not in res.monetized_url
+    # On web channel: allowed, coerced to homepage because deeplink_allowed=false
+    res_web = monetize_url("https://ajiogram.ajio.com/some/deep/product", channel="web", allow_unshorten=False)
+    assert res_web.is_monetized is True
+    assert "url=https%3A%2F%2Fajiogram.ajio.com%2F" in res_web.monetized_url
+    assert "deep" not in res_web.monetized_url
+    # On social channel: blocked because social_allowed=false
+    res_tg = monetize_url("https://ajiogram.ajio.com/some/deep/product", channel="tg", allow_unshorten=False)
+    assert res_tg.is_monetized is False
+    assert "linksredirect.com" not in res_tg.monetized_url
 
 
 def test_monetize_blocks_pending_channel_341273(monkeypatch):

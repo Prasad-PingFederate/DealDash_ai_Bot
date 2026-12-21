@@ -20,33 +20,32 @@ logger = logging.getLogger(__name__)
 
 
 def format_x_tweet(deal: Deal, max_chars: int = 280) -> str:
-    """Format high-impact tweet staying strictly within the 280 character limit."""
+    """Format high-impact tweet staying strictly within X's 280 weighted-char limit (t.co = 23 chars/URL).
+
+    Always preserves disclosure (#ad + Affiliate) and NEVER truncates an affiliate URL mid-query.
+    """
     retailer = deal.retailer or "Amazon"
     price = getattr(deal, "effective_price", None) or parse_rupees(deal.current_price)
     mrp = parse_rupees(deal.original_price)
     disc = deal.discount_percent or (int(round((mrp - price) / mrp * 100)) if mrp and price and mrp > price else None)
 
+    from dealbot.monetizer import extract_asin
     clean_id = (deal.canonical_product_id or deal.id or "").strip()
     for prefix in ("amazon:", "amz-comm-", "amz-", "flipkart:", "fk-comm-", "fk-"):
         if clean_id.lower().startswith(prefix):
             clean_id = clean_id[len(prefix):]
-    asin_m = re.search(r"([A-Z0-9]{10})", clean_id, re.IGNORECASE)
-    if asin_m and retailer.lower() == "amazon":
-        clean_id = asin_m.group(1).upper()
-
-    # BharatBazaro SEO tracking landing page (valid .html route)
-    bb_url = f"https://bharatbazaro.com/deal/{clean_id}.html" if clean_id else "https://bharatbazaro.com/"
-
-    # Direct short tracking URL
     raw_url = deal.url or ""
-    res = monetize_url(raw_url, channel="x", category=getattr(deal, "category", "gen"), deal_id=deal.id)
-    aff_url = res.monetized_url or raw_url
+    asin_cand = clean_id.upper() if (len(clean_id) == 10 and clean_id.isalnum()) else (extract_asin(raw_url) or "")
 
-    hashtags = "#LootDeal #AmazonSale #IndiaDeals #PriceDrop"
-    if retailer.lower() == "flipkart":
-        hashtags = "#LootDeal #FlipkartSale #IndiaDeals #PriceDrop"
+    bb_url = f"https://bharatbazaro.com/deal/{asin_cand}.html" if (retailer.lower() == "amazon" and len(asin_cand) == 10) else "https://bharatbazaro.com/"
 
-    # Price string
+    # Direct tracking URL — require is_monetized to prevent leaking unmonetized links
+    res = monetize_url(raw_url, channel="x", category=getattr(deal, "category", "gen"), deal_id=deal.id, allow_unshorten=False)
+    aff_url = res.monetized_url if res.is_monetized else ""
+
+    hashtags = "#ad #LootDeal #IndiaDeals #PriceDrop"
+    disclosure = "Affiliate link."
+
     price_info = f"₹{price:,}" if price else "Loot"
     if mrp and price and mrp > price:
         price_info += f" (MRP ₹{mrp:,} • {disc}% OFF)"
@@ -55,22 +54,23 @@ def format_x_tweet(deal: Deal, max_chars: int = 280) -> str:
 
     header = "🚨 LOOT DEAL ALERT" if (disc and disc >= 50) else "⚡ HOT DEAL"
 
-    # Calculate remaining budget for title
-    # Fixed content length
-    fixed_part = f"{header}\n\n\n💰 {price_info}\n🛒 Grab: {aff_url}\n📊 History: {bb_url}\n\n{hashtags}"
-    budget_for_title = max_chars - len(fixed_part)
-
+    # Build body keeping raw length <= max_chars (safe for both raw len checks and X t.co 23-char counting)
+    # and NEVER slicing affiliate URL or disclosure mid-string.
     title = (deal.title or "Steal Deal").strip()
-    if len(title) > budget_for_title:
-        title = title[: max(10, budget_for_title - 3)] + "..."
+    url_block = f"🛒 {aff_url}\n📊 {bb_url}" if aff_url else f"📊 {bb_url}"
+    template_without_title = f"{header}\n\n💰 {price_info}\n{url_block}\n{disclosure} {hashtags}"
+    title_budget = max_chars - len(template_without_title) - 1
+    if title_budget >= 12:
+        if len(title) > title_budget:
+            title = title[: title_budget - 3].rstrip() + "..."
+        return f"{header}\n{title}\n💰 {price_info}\n{url_block}\n{disclosure} {hashtags}"
 
-    tweet = f"{header}\n{title}\n\n💰 {price_info}\n🛒 Grab: {aff_url}\n📊 History: {bb_url}\n\n{hashtags}"
-
-    if len(tweet) > max_chars:
-        # Fallback ultra-compact format
-        tweet = f"{header}: {title[:50]}...\n💰 {price_info}\n🛒 {aff_url}\n{hashtags}"
-
-    return tweet[:max_chars]
+    # Fallback: drop secondary bb_url to guarantee full intact aff_url + #ad within max_chars
+    compact_url_block = f"🛒 {aff_url}" if aff_url else f"📊 {bb_url}"
+    compact_tpl = f"{header}\n\n💰 {price_info}\n{compact_url_block}\n{disclosure} {hashtags}"
+    c_budget = max_chars - len(compact_tpl) - 1
+    short_title = title[: max(8, c_budget - 3)].rstrip() + "..." if len(title) > max(8, c_budget) else title
+    return f"{header}\n{short_title}\n💰 {price_info}\n{compact_url_block}\n{disclosure} {hashtags}"
 
 
 def post_to_twitter(

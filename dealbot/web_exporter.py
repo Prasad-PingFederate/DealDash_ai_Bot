@@ -112,8 +112,8 @@ def sync_telegram_deals_from_dealdash(root_dir: Optional[Path] = None, timeout: 
         return 0
 
     urls = [
-        "https://raw.githubusercontent.com/Prasad-PingFederate/DealDash_ai_Bot/main/data/deals.db",
         "https://raw.githubusercontent.com/Prasad-PingFederate/DealDash_ai_Bot/main/data/state.sqlite3",
+        "https://raw.githubusercontent.com/Prasad-PingFederate/DealDash_ai_Bot/main/data/deals.db",
     ]
     raw_bytes = None
     for url in urls:
@@ -289,8 +289,8 @@ def extract_asin(deal_or_url: Union[str, Deal]) -> Optional[str]:
     m = AMAZON_ASIN_REGEX.search(raw_url)
     if m:
         return m.group(1).upper()
-    m2 = re.search(r"\b([A-Z0-9]{10})\b", raw_url)
-    if m2 and re.match(r"^[A-Z0-9]{10}$", m2.group(1)):
+    m2 = re.search(r"\b(B0[A-Z0-9]{8})\b", raw_url, re.IGNORECASE)
+    if m2:
         return m2.group(1).upper()
     return None
 
@@ -581,24 +581,12 @@ def deal_to_web_json(
     tier_map = {1: "tier1", 2: "tier2", 3: "tier3"}
     brand_tier = tier_map.get(b_tier_int, "unbranded")
 
-    # Sanity cap for discount percentage to eliminate fake-MRP unbranded outliers (Requirement 5)
-    if brand_tier == "unbranded" and (eff_disc_pct or 0) > 85:
-        eff_disc_pct = 85
-        if mrp and eff_p:
-            mrp = int(round(eff_p / (1 - 0.85)))
-    elif (eff_disc_pct or 0) > 89:
-        eff_disc_pct = 89
-        if mrp and eff_p:
-            mrp = int(round(eff_p / (1 - 0.89)))
-
-    if disc_pct and disc_pct > 89 and brand_tier == "unbranded":
-        disc_pct = 85
-
+    # Sanity cap: do NOT fabricate a synthetic MRP when discount is an outlier; keep real scraped values honest
     savings_inr = (mrp - eff_p) if (mrp and eff_p and mrp > eff_p) else 0
 
     ui_category = map_ui_category(getattr(deal, "category", "") or "", deal.title or "")
 
-    # Historical price context from price_sightings
+    # Historical price context strictly from real price_sightings (never fake all_time_low/real_drop with 0 sightings)
     h_min, h_avg, h_max = None, None, None
     if price_sightings:
         h_min = price_sightings.get("min_price")
@@ -606,14 +594,10 @@ def deal_to_web_json(
         h_max = price_sightings.get("max_price")
 
     price_ctx = getattr(deal, "price_context", None) or "normal"
-    if not price_ctx or price_ctx == "normal":
+    if (not price_ctx or price_ctx == "normal") and price_sightings:
         if h_min and eff_p <= h_min:
             price_ctx = "all_time_low"
         elif h_avg and eff_p <= int(h_avg * 0.85):
-            price_ctx = "real_drop"
-        elif (eff_disc_pct or 0) >= 60 and brand_tier in ("tier1", "tier2"):
-            price_ctx = "all_time_low"
-        elif (eff_disc_pct or 0) >= 50 and brand_tier == "tier1":
             price_ctx = "real_drop"
 
     buy_conf = getattr(deal, "buy_confidence", None)
@@ -634,13 +618,10 @@ def deal_to_web_json(
         or (getattr(deal, "is_loot", False) and score >= 82 and (eff_disc_pct or 0) >= 40)
     )
 
-    # High-converting Diwali Steal check (Requirement 3):
-    is_diwali_steal = bool(
-        savings_inr >= 1000
-        or (eff_p >= 2500 and (eff_disc_pct or 0) >= 25)
-        or ((getattr(deal, "review_count", None) or 0) >= 1000 and (eff_disc_pct or 0) >= 30)
-        or is_loot
-    )
+    # Seasonal Diwali Steal flag only during the active Diwali campaign window
+    from dealbot.sanitizers import get_active_campaign
+    _active_camp = get_active_campaign()
+    is_diwali_steal = bool(_active_camp.get("id") == "diwali" and (savings_inr >= 1000 or is_loot))
 
     # Cookie-Magnet / Daily Essential Steal Identification (Requirement 1 & 3)
     t_lower = (deal.title or "").lower()
@@ -683,7 +664,16 @@ def deal_to_web_json(
             claim_steps.append(f"📦 Add qualifying combo items to your cart: {off}.")
     claim_steps.append(f"🎉 Complete checkout at the effective deal price of ₹{eff_p:,}!")
 
-    clean_aff_url = f"https://www.amazon.in/dp/{asin}?tag={partner_tag}&linkCode=ll1&ascsubtag=bb-grid"
+    from dealbot.monetizer import detect_store, monetize_url
+    raw_deal_url = str(deal.url or "")
+    deal_store = detect_store(raw_deal_url) if raw_deal_url else ("amazon" if asin != "B0UNKNOWN0" else "unknown")
+    if deal_store == "amazon" and asin and asin != "B0UNKNOWN0":
+        clean_aff_url = f"https://www.amazon.in/dp/{asin}?tag={partner_tag}&linkCode=ll1&ascsubtag=bb-grid"
+    elif deal_store not in ("amazon", "unknown") and raw_deal_url:
+        m_res = monetize_url(raw_deal_url, channel="web", category=ui_category, deal_id=deal.id, allow_unshorten=False)
+        clean_aff_url = m_res.monetized_url if m_res.is_monetized else ""
+    else:
+        clean_aff_url = ""
     image_url = deal.image_url
     if not image_url or "/images/P/" in image_url:
         if img_cache and asin in img_cache and img_cache[asin].get("image_url") and "/images/P/" not in img_cache[asin]["image_url"]:
@@ -753,23 +743,23 @@ def sync_price_sightings_cache(conn: sqlite3.Connection) -> None:
         cur.execute("SELECT COUNT(*) FROM price_sightings")
         count = cur.fetchone()[0]
         if count == 0:
-            # Aggregation from price_seen
+            # Aggregation from price_seen (schema column is product_id, not deal_id)
             cur.execute("""
                 INSERT OR IGNORE INTO price_sightings (canonical_id, min_price, max_price, avg_price, last_price, sighting_count, first_seen_at, last_seen_at)
-                SELECT 
-                    CASE 
-                        WHEN deal_id LIKE 'amz-%' THEN 'amazon:' || SUBSTR(deal_id, 5)
-                        ELSE deal_id 
+                SELECT
+                    CASE
+                        WHEN product_id LIKE 'amz-%' THEN 'amazon:' || SUBSTR(product_id, 5)
+                        ELSE product_id
                     END as canonical_id,
                     MIN(price) as min_price,
                     MAX(price) as max_price,
                     AVG(price) as avg_price,
-                    price as last_price,
+                    MAX(price) as last_price,
                     COUNT(*) as sighting_count,
                     MIN(seen_at) as first_seen_at,
                     MAX(seen_at) as last_seen_at
                 FROM price_seen
-                WHERE price IS NOT NULL AND price > 0
+                WHERE price IS NOT NULL AND price > 0 AND product_id IS NOT NULL
                 GROUP BY canonical_id
             """)
             # Also insert from posted_deals for any missing
@@ -898,11 +888,8 @@ def export_web_feed(
         output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    partner_tag = (
-        os.getenv("AMAZON_AFFILIATE_TAG")
-        or os.getenv("AMAZON_PARTNER_TAG")
-        or "dammaiprasad-21"
-    ).strip()
+    from dealbot.monetizer import get_amazon_tag
+    partner_tag = get_amazon_tag()
 
     # Backfill and load price sightings for historical stats lookup
     sightings: Dict[str, Dict[str, Any]] = {}
@@ -937,7 +924,7 @@ def export_web_feed(
                    category, discount, agent_score, agent_reason, canonical_product_id, price, rating, review_count
             FROM posted_deals
             WHERE status = 'active'
-              AND (posted_at >= datetime('now', '-72 hours') OR last_verified_at >= datetime('now', '-72 hours') OR posted_at IS NOT NULL)
+              AND (posted_at >= datetime('now', '-72 hours') OR last_verified_at >= datetime('now', '-72 hours'))
             ORDER BY COALESCE(last_verified_at, posted_at) DESC
             LIMIT ?
             """,
@@ -1052,7 +1039,7 @@ def export_web_feed(
                 score=score,
                 price_sightings=s_ctx,
                 partner_tag=partner_tag,
-                posted_to_telegram=bool(d_dict.get("message_id") or d_dict.get("chat_id") or True),
+                posted_to_telegram=bool(d_dict.get("message_id") or d_dict.get("chat_id")),
                 expired=(d_dict.get("status") == "expired"),
                 price_spiked=(d_dict.get("status") == "price_spiked"),
                 posted_epoch=post_epoch,
@@ -1080,13 +1067,17 @@ def export_web_feed(
             )
             deals_by_asin[asin] = w_json
 
-    # 3. Layer in curated seed deals to guarantee minimum 15 products per category
+    # 3. Layer in curated seed deals using their real file mtime (never fake 'fresh just now' & skip 0%-comm phones)
     local_deals_path = root_dir / "data" / "deals.json"
     if output_dir == (root_dir / "data") and local_deals_path.exists():
         try:
+            from dealbot.agent import is_zero_commission_phone
             from dealbot.sources import load_local_deals
+            seed_mtime = int(local_deals_path.stat().st_mtime)
             seed_deals = load_local_deals(local_deals_path)
             for sd in seed_deals:
+                if is_zero_commission_phone(sd.title or "", sd.category or ""):
+                    continue
                 s_asin = extract_asin(sd)
                 if not s_asin or len(s_asin) != 10:
                     continue
@@ -1099,16 +1090,16 @@ def export_web_feed(
                         price_sightings=s_ctx,
                         partner_tag=partner_tag,
                         posted_to_telegram=False,
-                        posted_epoch=int(time.time()),
-                        last_verified_epoch=int(time.time()),
+                        posted_epoch=seed_mtime,
+                        last_verified_epoch=seed_mtime,
                         img_cache=img_cache,
                     )
                     deals_by_asin[s_asin] = w_json
         except Exception as e:
             logger.warning(f"Error loading seed deals in web_exporter: {e}")
 
-    # Guard: Strictly filter out any anomalies with zero or missing price
-    deal_list = [d for d in deals_by_asin.values() if (d.get("effective_price") or 0) > 0]
+    # Guard: Strictly filter out anomalies with zero/missing price or empty affiliate URL
+    deal_list = [d for d in deals_by_asin.values() if (d.get("effective_price") or 0) > 0 and d.get("affiliate_url")]
 
     # Category Balancing (Requirement 1):
     # Ensure every target category maintains at least 15 active verified deals if available

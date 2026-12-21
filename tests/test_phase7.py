@@ -260,9 +260,11 @@ def test_dual_price_verification_inline_keyboard(monkeypatch):
         keyboard = sent_payload["reply_markup"]["inline_keyboard"]
         assert len(keyboard) == 3
 
-        # Row 1: Primary CTA
+        # Row 1: Primary CTA enforces our tag + linkCode + ascsubtag
         assert "Grab Deal @ ₹29,999 (25% OFF)" in keyboard[0][0]["text"]
-        assert keyboard[0][0]["url"] == deal.url
+        assert "B0BS1QCFHX" in keyboard[0][0]["url"]
+        assert "tag=dammaiprasad-21" in keyboard[0][0]["url"]
+        assert "ascsubtag=" in keyboard[0][0]["url"]
 
         # Row 2: Cookie-safe BharatBazaro ecosystem (no Keepa competitor cookie hijack)
         assert "Price History" in keyboard[1][0]["text"]

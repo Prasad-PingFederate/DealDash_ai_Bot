@@ -373,16 +373,19 @@ def handle_start_command(
                         onboard_subid = f"bot_onboard_{cat_slug}_{did_slug}"
 
                         monetized_res = monetize_url(raw_url, channel="onboard", category=category, deal_id=d_id, allow_unshorten=False)
+                        if not monetized_res.is_monetized or not monetized_res.monetized_url:
+                            continue
                         m_url = monetized_res.monetized_url
                         if "ascsubtag=" in m_url:
                             m_url = re.sub(r"ascsubtag=[^&]+", f"ascsubtag={onboard_subid}", m_url)
                         elif "?" in m_url:
                             m_url += f"&ascsubtag={onboard_subid}"
 
-                        lines.append(f"{idx}. <a href=\"{m_url}\"><b>{html.escape(d_title)}</b></a> — <b>₹{d_price:,}</b> ({d_disc}% OFF)")
+                        lines.append(f"{idx}. <a href=\"{html.escape(m_url, quote=True)}\"><b>{html.escape(d_title)}</b></a> — <b>₹{d_price:,}</b> ({d_disc}% OFF)")
                         buttons.append([{"text": f"🛒 Buy {d_title[:24]} @ ₹{d_price:,}", "url": m_url}])
 
                 lines.append(f"\n🌐 <a href=\"https://bharatbazaro.com/{category}.html\"><b>Browse All {category.title()} Deals on BharatBazaro →</b></a>")
+                lines.append("<i>#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases. Prices and availability are subject to change.</i>")
                 buttons.append([{"text": "🔔 View My Active Alerts (/myalerts)", "callback_data": "myalerts"}])
 
                 return "\n".join(lines), {"inline_keyboard": buttons}

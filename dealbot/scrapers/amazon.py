@@ -29,7 +29,8 @@ class AmazonDealScraper(BaseDealScraper):
         if enabled is None:
             enabled = os.getenv("AMAZON_SCRAPER_ENABLED", "true").lower() in ("true", "1", "yes")
         super().__init__(name="amazon", enabled=enabled)
-        self.partner_tag = os.getenv("AMAZON_ASSOCIATE_TAG") or os.getenv("AMAZON_TAG") or "dammaiprasad-21"
+        from dealbot.monetizer import get_amazon_tag
+        self.partner_tag = get_amazon_tag()
         self.domain = os.getenv("AMAZON_DOMAIN", "amazon.in")
 
     def scrape(self, min_discount: int = 20) -> List[Deal]:

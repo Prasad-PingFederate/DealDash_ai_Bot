@@ -64,26 +64,41 @@ def extract_clean_asin(raw_id: Optional[str], url: Optional[str] = None) -> str:
     return s or "UNKNOWN_ASIN"
 
 
-def build_canonical_affiliate_url(asin: str, raw_url: Optional[str] = None) -> str:
-    """Build standardized Amazon India affiliate URL with the default partner tag."""
-    tag = (
-        os.getenv("AMAZON_TAG")
-        or os.getenv("AMAZON_AFFILIATE_TAG")
-        or os.getenv("AMAZON_PARTNER_TAG")
-        or "dammaiprasad-21"
-    ).strip()
+def build_canonical_affiliate_url(
+    asin: str,
+    raw_url: Optional[str] = None,
+    subtag: str = "bb-feed",
+) -> str:
+    """Build standardized affiliate URL enforcing our configured Amazon tag and granular ascsubtag.
 
-    if asin and len(asin) == 10 and asin.isalnum():
-        return f"https://www.amazon.in/dp/{asin}?tag={tag}&linkCode=ll1"
+    Never preserves foreign/competitor tag= params and never fabricates amazon.in/dp/... for non-Amazon URLs.
+    """
+    import urllib.parse
+    from dealbot.monetizer import detect_store, get_amazon_tag, monetize_url
 
-    if raw_url and "tag=" in raw_url:
-        return raw_url
+    tag = get_amazon_tag()
+    clean_asin = str(asin or "").strip().upper()
+    is_valid_asin = len(clean_asin) == 10 and clean_asin.isalnum() and not clean_asin.startswith(("FK", "CL", "EK"))
 
-    if raw_url and "amazon.in" in raw_url:
-        sep = "&" if "?" in raw_url else "?"
-        return f"{raw_url}{sep}tag={tag}"
+    # If raw_url belongs to a non-Amazon store, route through monetizer (never convert into a fake amazon.in link)
+    if raw_url:
+        store = detect_store(raw_url)
+        if store not in ("amazon", "unknown"):
+            res = monetize_url(raw_url, channel="web", deal_id=clean_asin or None, allow_unshorten=False)
+            return res.monetized_url if res.is_monetized else ""
 
-    return f"https://www.amazon.in/dp/{asin}?tag={tag}"
+    if is_valid_asin and (not raw_url or detect_store(raw_url) in ("amazon", "unknown")):
+        safe_subtag = re.sub(r"[^a-zA-Z0-9_-]", "", subtag)[:50] or "bb-feed"
+        return f"https://www.amazon.in/dp/{clean_asin}?tag={urllib.parse.quote(tag, safe='-')}&linkCode=ll1&ascsubtag={safe_subtag}"
+
+    if raw_url and detect_store(raw_url) == "amazon":
+        parsed = urllib.parse.urlparse(raw_url)
+        qs = [(k, v) for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True) if k.lower() not in ("tag", "ascsubtag", "linkcode")]
+        safe_subtag = re.sub(r"[^a-zA-Z0-9_-]", "", subtag)[:50] or "bb-feed"
+        qs.extend([("tag", tag), ("linkCode", "ll1"), ("ascsubtag", safe_subtag)])
+        return urllib.parse.urlunparse((parsed.scheme, parsed.netloc, parsed.path, parsed.params, urllib.parse.urlencode(qs), parsed.fragment))
+
+    return ""
 
 
 def load_raw_active_deals(
@@ -163,14 +178,16 @@ def load_raw_active_deals(
                         if r_dict.get("last_checked_at"):
                             target["last_checked_at"] = r_dict.get("last_checked_at")
                     else:
+                        is_amazon_row = deal_id.startswith("amz-") or (bool(raw_url) and "amazon." in raw_url.lower())
+                        fallback_url = raw_url or (f"https://www.amazon.in/dp/{asin}" if is_amazon_row and len(asin) == 10 else "")
                         deals_by_asin[asin] = {
                             "asin": asin,
                             "id": deal_id,
                             "title": title_val or f"Amazon Deal {asin}",
-                            "live_price": float(p_val) if p_val else 999.0,
-                            "mrp": float(mrp_val) if mrp_val else (float(p_val) * 1.5 if p_val else 1999.0),
+                            "live_price": float(p_val) if p_val else 0.0,
+                            "mrp": float(mrp_val) if mrp_val else (float(p_val) if p_val else 0.0),
                             "category": r_dict.get("category") or "General",
-                            "affiliate_url": raw_url or f"https://www.amazon.in/dp/{asin}",
+                            "affiliate_url": fallback_url,
                             "posted_at": r_dict.get("posted_at"),
                             "last_checked_at": r_dict.get("last_checked_at"),
                             "status": r_dict.get("status", "active"),
@@ -191,6 +208,7 @@ def transform_to_canonical_deal(
     asin = extract_clean_asin(raw_asin, raw_url)
 
     title = str(raw_deal.get("title") or f"Amazon Deal {asin}").strip()
+    has_real_title = not (title.startswith("Amazon Deal") or title.startswith("Trending Amazon Deal") or title == asin)
     category = str(raw_deal.get("category") or "General").strip()
 
     # Prices
@@ -226,9 +244,9 @@ def transform_to_canonical_deal(
     else:
         discount_pct = 0.0
 
-    # Rating
+    # Rating (preserve None if unknown — never fabricate fake ratings)
     rating_val = raw_deal.get("rating")
-    rating = float(rating_val) if rating_val is not None else 4.2
+    rating = float(rating_val) if rating_val is not None else None
 
     # Commission and EPC calculation
     rate_val = raw_deal.get("commission_rate")
@@ -271,8 +289,13 @@ def transform_to_canonical_deal(
 
     age_hours = (now_utc - dt_posted).total_seconds() / 3600.0
 
-    # Video eligibility: within last 24h, effective_price >= 499, rating >= 4.0
-    video_eligible = bool(effective_price >= 499.0 and rating >= 4.0 and age_hours <= 24.0)
+    # Video eligibility: within last 24h, effective_price >= 499, rating >= 4.0, real title
+    video_eligible = bool(
+        has_real_title
+        and effective_price >= 499.0
+        and (rating is not None and rating >= 4.0)
+        and age_hours <= 24.0
+    )
 
     updated_at_str = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -280,6 +303,7 @@ def transform_to_canonical_deal(
     canonical_deal = {
         "asin": asin,
         "title": title,
+        "has_real_title": has_real_title,
         "category": category,
         "mrp": round(mrp, 2) if mrp % 1 else int(mrp),
         "live_price": round(live_price, 2) if live_price % 1 else int(live_price),
@@ -288,7 +312,7 @@ def transform_to_canonical_deal(
         "commission_rate": round(commission_rate, 4),
         "expected_commission": expected_commission,
         "epc_score": epc_score,
-        "rating": round(rating, 2),
+        "rating": round(rating, 2) if rating is not None else None,
         "image_url": image_url,
         "base_affiliate_url": base_affiliate_url,
         "video_eligible": video_eligible,
@@ -350,7 +374,13 @@ def export_feeds(
 
         cd = transform_to_canonical_deal(d, now_utc)
         asin = cd["asin"]
-        if asin and asin not in seen_asins and cd["effective_price"] > 0 and cd["commission_rate"] > 0:
+        if (
+            asin
+            and asin not in seen_asins
+            and cd["effective_price"] > 0
+            and cd["commission_rate"] > 0
+            and cd["base_affiliate_url"]
+        ):
             seen_asins.add(asin)
             canonical_deals.append(cd)
 
@@ -372,12 +402,14 @@ def export_feeds(
         reverse=True,
     )
 
-    # Fallback if fewer than 3 deals are strictly within 24h: pick top EPC deals with price >= 499
+    # Fallback if fewer than 3 deals are strictly within 24h: pick top EPC deals with real titles & price >= 499
     if len(video_eligible_deals) < 3:
         existing_video_asins = {v["asin"] for v in video_eligible_deals}
         price_eligible = [
             d for d in canonical_deals
-            if d["effective_price"] >= 499.0 and d["asin"] not in existing_video_asins
+            if d.get("has_real_title", True)
+            and d["effective_price"] >= 499.0
+            and d["asin"] not in existing_video_asins
         ]
         price_eligible.sort(
             key=lambda x: (_has_real_image(x), x["epc_score"], x["expected_commission"]),
@@ -385,11 +417,15 @@ def export_feeds(
         )
         video_eligible_deals.extend(price_eligible)
 
-    # Take strictly top 3 and ensure video_eligible is explicitly True
+    # Take strictly top 3, stamp video-channel subtag, and ensure video_eligible is explicitly True
     top_video_deals = []
     for d in video_eligible_deals[:3]:
         item_copy = dict(d)
         item_copy["video_eligible"] = True
+        if "ascsubtag=" in str(item_copy.get("base_affiliate_url") or ""):
+            item_copy["base_affiliate_url"] = re.sub(
+                r"ascsubtag=[^&]+", "ascsubtag=bb-video", str(item_copy["base_affiliate_url"])
+            )
         top_video_deals.append(item_copy)
 
     # 3. Write data/deals_feed.json

@@ -292,19 +292,32 @@ class DealIngestionEngine:
         price = clean["price"]
         raw_aff_url = clean["affiliate_url"]
 
-        # 1. Generate Web SubID & Canonicalize Outbound URL
+        # 1. Generate Web SubID & Canonicalize Outbound URL (enforce is_monetized, never hardcode tag or fake non-Amazon URLs)
+        from dealbot.monetizer import get_amazon_tag
         web_subid = f"web_deal_{slugify(category)[:8]}_{slugify(clean_id)[:16]}"
         if raw_aff_url:
+            raw_host = ""
+            try:
+                import urllib.parse as _up
+                raw_host = (_up.urlparse(raw_aff_url).netloc or "").lower().removeprefix("www.")
+            except Exception:
+                raw_host = ""
+            from dealbot.monetizer import SHORTENER_DOMAINS
             monetize_res = monetize_url(
                 raw_aff_url,
                 channel="web",
                 category=category,
                 deal_id=clean_id,
-                allow_unshorten=False,
+                allow_unshorten=raw_host in SHORTENER_DOMAINS,
             )
+            if not monetize_res.is_monetized or not monetize_res.monetized_url:
+                raise ValueError(f"Blocked unmonetized URL for {canonical_id}: {monetize_res.error_reason}")
             web_affiliate_url = monetize_res.monetized_url
+        elif merchant == "amazon":
+            tag = get_amazon_tag()
+            web_affiliate_url = f"https://www.amazon.in/dp/{clean_id}?tag={tag}&linkCode=ll1&ascsubtag={web_subid}"
         else:
-            web_affiliate_url = f"https://www.amazon.in/dp/{clean_id}?tag=dammaiprasad-21&ascsubtag={web_subid}"
+            raise ValueError(f"Missing monetized affiliate_url for non-Amazon merchant '{merchant}'")
 
         # 2. Canonical Web URL for BharatBazaro storefront
         base_domain = os.getenv("BHARATBAZARO_BASE_URL", "https://bharatbazaro.com").rstrip("/")

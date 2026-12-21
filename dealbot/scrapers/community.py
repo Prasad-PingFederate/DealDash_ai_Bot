@@ -5,6 +5,7 @@ re-monetizes with our SubIDs, and ranks via our Expected Profit Ranker.
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import logging
 import os
@@ -79,12 +80,8 @@ class CommunityChannelScraper(BaseDealScraper):
             if not found_urls:
                 continue
 
-            own_tag = (
-                os.getenv("AMAZON_TAG")
-                or os.getenv("AMAZON_AFFILIATE_TAG")
-                or os.getenv("AMAZON_PARTNER_TAG")
-                or "dammaiprasad-21"
-            ).strip().lower()
+            from dealbot.monetizer import get_amazon_tag
+            own_tag = get_amazon_tag().lower()
 
             for raw_url in found_urls[:2]:  # Max 2 URLs per message
                 raw_url_lower = raw_url.lower()
@@ -93,13 +90,13 @@ class CommunityChannelScraper(BaseDealScraper):
                     continue
                 # Focus on shopping and shortener domains
                 if not any(d in raw_url_lower for d in (
-                    "amazon", "amzn.to", "amzn.in", "flipkart", "fkrt.it", "myntra", "ajio", "croma", "tatacliq", "bit.ly"
+                    "amazon", "amzn.to", "amzn.in", "amzn.eu", "flipkart", "fkrt.it", "myntra", "myntr.it", "ajio", "ajiio.in", "croma", "tatacliq", "plumgoodness", "oppo.com", "realme.com", "linksredirect", "clnk.in", "bit.ly"
                 )):
                     continue
 
                 # Unshorten with SSRF guard and strip competitor tags (fast timeout)
                 unshortened = unshorten_url(raw_url, timeout=3)
-                if "bharatbazaro.com" in unshortened.lower():
+                if "bharatbazaro.com" in unshortened.lower() or (own_tag and f"tag={own_tag}" in unshortened.lower()):
                     continue
                 if unshortened in seen_urls:
                     continue
@@ -191,15 +188,18 @@ class CommunityChannelScraper(BaseDealScraper):
         first_line_clean = re.sub(r'https?://[^\s]+', '', first_line).strip()
         title = first_line_clean[:80] if len(first_line_clean) > 8 else "Trending Community Loot Deal"
 
-        # 3. Detect retailer & ASIN/PID
-        retailer = "Amazon" if "amazon" in target_url.lower() else ("Flipkart" if "flipkart" in target_url.lower() else "Store")
+        # 3. Detect retailer & ASIN/PID using exact/suffix host check
+        from dealbot.monetizer import detect_store
+        detected = detect_store(target_url)
+        retailer = "Amazon" if detected == "amazon" else ("Flipkart" if detected == "flipkart" else detected.title())
         asin_m = re.search(r"/(?:dp|gp/product)/([A-Z0-9]{10})", target_url, re.IGNORECASE)
         asin = asin_m.group(1).upper() if asin_m else None
 
         pid_m = re.search(r"[?&]pid=([A-Z0-9]{16})", target_url, re.IGNORECASE)
         pid = pid_m.group(1).upper() if pid_m else None
 
-        deal_id = f"amz-comm-{asin}" if asin else (f"fk-comm-{pid}" if pid else f"comm-{abs(hash(target_url)) % 10000000}")
+        stable_hash = hashlib.sha256(target_url.encode("utf-8")).hexdigest()[:10]
+        deal_id = f"amz-comm-{asin}" if asin else (f"fk-comm-{pid}" if pid else f"comm-{stable_hash}")
         category = "electronics"
         if any(w in message_text.lower() for w in ("shirt", "shoes", "fashion", "dress", "saree")):
             category = "fashion"
@@ -217,7 +217,7 @@ class CommunityChannelScraper(BaseDealScraper):
             self.logger.debug(f"Excluding community item '{title}' (profit_score=0 / 0%-commission category).")
             return None
 
-        # 5. Re-monetize with OUR SubIDs
+        # 5. Re-monetize with OUR SubIDs and block unmonetized output
         monetized_res = monetize_url(
             target_url,
             channel="tg",
@@ -225,6 +225,8 @@ class CommunityChannelScraper(BaseDealScraper):
             deal_id=deal_id,
             allow_unshorten=False,
         )
+        if not monetized_res.is_monetized or not monetized_res.monetized_url:
+            return None
 
         deal = Deal(
             id=deal_id,

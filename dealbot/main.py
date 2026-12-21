@@ -645,22 +645,24 @@ def run_once() -> int:
                 )
             continue
 
-        # Monetization gate: guarantee valid affiliate tag & SubID, block broken/unmonetized links
+        # Monetization gate: guarantee valid affiliate tag & SubID, block ALL unmonetized links (incl. non-ASIN Amazon URLs)
         mon_cat = picked.category if picked else classify_category(deal)
+        raw_host = (urlparse(deal.url or "").netloc or "").lower().removeprefix("www.")
+        from dealbot.monetizer import SHORTENER_DOMAINS
+        should_unshorten = raw_host in SHORTENER_DOMAINS
         mon_res = monetize_url(
             deal.url,
             channel="tg",
             category=mon_cat,
             deal_id=deal.id,
-            allow_unshorten=False,
+            allow_unshorten=should_unshorten,
         )
         can_pub_mon, mon_reason = can_publish_monetization(mon_res, allow_unmonetized=False)
-        if can_pub_mon and mon_res.monetized_url:
-            deal.url = mon_res.monetized_url
-        elif not can_pub_mon and "amazon." not in (deal.url or "").lower():
+        if not can_pub_mon or not mon_res.monetized_url:
             logger.info(f"Skipping {deal.id}: {mon_reason}")
-            store.record_event(deal.id, "skipped_unmonetized", mon_reason[:120])
+            store.record_event(deal.id, "skipped_unmonetized", (mon_reason or "")[:120])
             continue
+        deal.url = mon_res.monetized_url
 
         success, msg_id, caption = send_telegram_deal(deal, dry_run=dry_run, copywriter=copywriter)
         if success:
@@ -901,21 +903,5 @@ def website_composite_rank_score(deal) -> float:
     return round((disc * 1.6) + score + (rating * 4.0) + (25.0 if getattr(deal, "is_loot", False) else 0.0), 2)
 
 
-# === ZERO-COMMISSION SMARTPHONE BLOCKER ===
-_PHONE_ACC_ALLOW = re.compile(
-    r"\b(case|cover|back\s*cover|tempered|glass|screen\s*protector|charger|adapter|cable|cord|power\s*bank|earbuds|tws|neckband|headphone|earphone|smartwatch|watch|holder|stand|tripod|skin|ssd|memory\s*card|sd\s*card|pendrive|tv|television|refrigerator|fridge|washing\s*machine|microwave|monitor|soundbar|speaker|trimmer|shaver|iron|geyser|mixer|kettle|flask|bottle|cooker|pan|shoe|sneaker|bag|backpack)\b",
-    re.I,
-)
-_SMARTPHONE_BLOCK = re.compile(
-    r"\b(smartphone|5g\s*phone|mobile\s*phone|iphone\s*(1[1-9]|[6789]|se|pro|max|plus|air)|galaxy\s*(s2\d|m\d\d|f\d\d|a\d\d|z\s*fold|z\s*flip)|oneplus\s*(1[0-5]|nord)|redmi\s*(note|\d+\s*[ac5g]|a\d)|iqoo\s*(z\d|neo|1\d)|poco\s*[mxcf]\d|realme\s*(narzo|\d+\s*pro|gt|p\d)|vivo\s*[vtpy]\d\d|oppo\s*(reno|f\d\d|a\d\d|k\d\d)|motorola\s*(edge|moto\s*g|razr)|nothing\s*phone|lava\s*(agni|blaze|yuva)|infinix\s*(note|hot|zero)|tecno\s*(spark|pova|camon)|\d+\s*gb\s*ram\b|\b(64|128|256|512)\s*gb\s*(rom|storage))\b",
-    re.I,
-)
-
-def is_zero_commission_phone(title: str, category: str = "") -> bool:
-    t = str(title or "")
-    c = str(category or "").lower().strip()
-    if _PHONE_ACC_ALLOW.search(t):
-        return False
-    if c in ("mobile", "mobiles", "smartphone", "smartphones", "phones"):
-        return True
-    return bool(_SMARTPHONE_BLOCK.search(t))
+# === ZERO-COMMISSION SMARTPHONE BLOCKER (canonical helper from dealbot.agent) ===
+from dealbot.agent import is_zero_commission_phone  # noqa: E402

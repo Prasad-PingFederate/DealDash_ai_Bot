@@ -4,6 +4,7 @@ Fetches curated top deals from affiliate network APIs when credentials are confi
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 from typing import Any, Dict, List, Optional
@@ -21,23 +22,28 @@ class AggregatorDealScraper(BaseDealScraper):
         if enabled is None:
             enabled = os.getenv("AGGREGATOR_SCRAPER_ENABLED", "true").lower() in ("true", "1", "yes")
         super().__init__(name="aggregators", enabled=enabled)
-        self.cuelinks_token = os.getenv("CUELINKS_API_TOKEN") or os.getenv("CUELINKS_PUB_ID") or ""
-        self.earnkaro_token = os.getenv("EARNKARO_API_TOKEN") or os.getenv("EARNKARO_ID") or ""
+        # Strictly require API tokens — NEVER send numeric publisher IDs (e.g. 343988) as auth tokens.
+        self.cuelinks_token = (
+            os.getenv("CUELINKS_API_TOKEN")
+            or os.getenv("CUELINKS_API_KEY")
+            or ""
+        ).strip()
+        self.earnkaro_token = os.getenv("EARNKARO_API_TOKEN", "").strip()
 
     def scrape(self, min_discount: int = 20) -> List[Deal]:
         deals: List[Deal] = []
 
-        # 1. Cuelinks Deals API
+        # 1. Cuelinks Deals API (optional — keyless cid=343988 linksredirect.com works without API key)
         if self.cuelinks_token and self.cuelinks_token not in ("replace_me", "none", "false"):
             deals.extend(self._fetch_cuelinks_deals(min_discount=min_discount))
         else:
-            self.logger.debug("Cuelinks credentials not configured; skipping Cuelinks API deals.")
+            self.logger.debug("Cuelinks API key/token not configured; skipping optional Deals API (keyless cid mode remains active).")
 
         # 2. EarnKaro Deals Feed / API
         if self.earnkaro_token and self.earnkaro_token not in ("replace_me", "none", "false"):
             deals.extend(self._fetch_earnkaro_deals(min_discount=min_discount))
         else:
-            self.logger.debug("EarnKaro credentials not configured; skipping EarnKaro API deals.")
+            self.logger.debug("EarnKaro API token not configured; skipping optional EarnKaro API deals.")
 
         return deals
 
@@ -96,7 +102,8 @@ class AggregatorDealScraper(BaseDealScraper):
             return None
 
         clean_title = re.sub(r"\s+", " ", title).strip()
-        deal_id = f"cl-{it.get('id') or abs(hash(raw_url)) % 10000000}"
+        stable_hash = hashlib.sha256(raw_url.encode("utf-8")).hexdigest()[:10]
+        deal_id = f"cl-{it.get('id') or stable_hash}"
 
         monetized_res = monetize_url(
             raw_url,
@@ -105,6 +112,8 @@ class AggregatorDealScraper(BaseDealScraper):
             deal_id=deal_id,
             allow_unshorten=True,
         )
+        if not monetized_res.is_monetized or not monetized_res.monetized_url:
+            return None
 
         deal = Deal(
             id=deal_id,
@@ -148,7 +157,8 @@ class AggregatorDealScraper(BaseDealScraper):
 
                 merchant = (it.get("retailer") or it.get("store") or "Store").strip()
                 category = (it.get("category") or "general").strip().lower()
-                deal_id = f"ek-{it.get('id') or abs(hash(raw_url)) % 10000000}"
+                stable_hash = hashlib.sha256(raw_url.encode("utf-8")).hexdigest()[:10]
+                deal_id = f"ek-{it.get('id') or stable_hash}"
 
                 orig_p = parse_rupees(it.get("mrp"))
                 curr_p = parse_rupees(it.get("price"))
@@ -163,6 +173,8 @@ class AggregatorDealScraper(BaseDealScraper):
                     deal_id=deal_id,
                     allow_unshorten=True,
                 )
+                if not monetized_res.is_monetized or not monetized_res.monetized_url:
+                    continue
 
                 deal = Deal(
                     id=deal_id,
