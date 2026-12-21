@@ -1,6 +1,6 @@
 {
-  "generated_at_ist": "2026-12-21 20:12 IST",
-  "generated_at_epoch": 1797864120,
+  "generated_at_ist": "2026-12-21 20:28 IST",
+  "generated_at_epoch": 1797865089,
   "top_loot_summary": [
     {
       "asin": "B008A2796G",
@@ -110,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797864101,
-    "last_verified_at_epoch": 1797864101,
-    "last_verified_at_ist": "2026-12-21 20:11 IST",
+    "posted_at_epoch": 1797865070,
+    "last_verified_at_epoch": 1797865070,
+    "last_verified_at_ist": "2026-12-21 20:27 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797864101,
-    "updated_at_ist": "2026-12-21 20:11 IST"
+    "updated_at": 1797865070,
+    "updated_at_ist": "2026-12-21 20:27 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0CHX1W1XY",
@@ -162,15 +162,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1797864101,
-    "last_verified_at_epoch": 1797864101,
-    "last_verified_at_ist": "2026-12-21 20:11 IST",
+    "posted_at_epoch": 1797865070,
+    "last_verified_at_epoch": 1797865070,
+    "last_verified_at_ist": "2026-12-21 20:27 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1797864101,
-    "updated_at_ist": "2026-12-21 20:11 IST"
+    "updated_at": 1797865070,
+    "updated_at_ist": "2026-12-21 20:27 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -195,18 +195,18 @@
       "deal_url": "https://bharatbazaro.com/deal/B08HN6PCDJ.html"
     },
     "fashion": {
-      "asin": "B0B8NTZ24L",
-      "title": "Puma Unisex Smashic Casual Sneakers (White & Black)",
-      "effective_price": 1899,
-      "discount_pct": 58,
-      "deal_url": "https://bharatbazaro.com/deal/B0B8NTZ24L.html"
+      "asin": "B0BF54979B",
+      "title": "Fire-Boltt Ninja Call Pro Plus 1.83 inch Smart Watch with AI Voice Assistant",
+      "effective_price": 1099,
+      "discount_pct": 89,
+      "deal_url": "https://bharatbazaro.com/deal/B0BF54979B.html"
     },
     "grocery": {
-      "asin": "B07V2QJ412",
-      "title": "Cetaphil Gentle Skin Cleanser 500ml for Sensitive Skin with Niacinamide",
-      "effective_price": 549,
-      "discount_pct": 23,
-      "deal_url": "https://bharatbazaro.com/deal/B07V2QJ412.html"
+      "asin": "B07B4Z0Q3G",
+      "title": "Surf Excel Matic Front Load Liquid Detergent Pouch 2 Litre Refill Pack",
+      "effective_price": 399,
+      "discount_pct": 43,
+      "deal_url": "https://bharatbazaro.com/deal/B07B4Z0Q3G.html"
     }
   },
   "market_stats": {
