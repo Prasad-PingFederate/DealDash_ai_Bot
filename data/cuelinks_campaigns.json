@@ -1,0 +1,72 @@
+[
+  {
+    "id": 7771,
+    "name": "Plum Goodness",
+    "merchant": "Plum Goodness",
+    "category": "beauty",
+    "payout": "15.00% / Sale",
+    "payout_num": 15.0,
+    "epc_7d": 0.0,
+    "cookie_duration": null,
+    "deeplink_allowed": true,
+    "social_allowed": true,
+    "validation_rate": null,
+    "tracking_url": "https://linksredirect.com/?cid=343988&subid=bb_store_plum_goodness_7771&url=https%3A%2F%2Fplumgoodness.com%2F"
+  },
+  {
+    "id": 2589,
+    "name": "Ajio Gram",
+    "merchant": "Ajio Gram",
+    "category": "fashion",
+    "payout": "9.00% / Sale",
+    "payout_num": 9.0,
+    "epc_7d": 0.0,
+    "cookie_duration": null,
+    "deeplink_allowed": false,
+    "social_allowed": false,
+    "validation_rate": 46.99,
+    "tracking_url": "https://linksredirect.com/?cid=343988&subid=bb_store_ajio_gram_2589&url=https%3A%2F%2Fajiogram.ajio.com%2F"
+  },
+  {
+    "id": 4401,
+    "name": "Tata Cliq",
+    "merchant": "TataCliq",
+    "category": "fashion",
+    "payout": "",
+    "payout_num": 0.0,
+    "epc_7d": 0.0,
+    "cookie_duration": null,
+    "deeplink_allowed": true,
+    "social_allowed": true,
+    "validation_rate": null,
+    "tracking_url": "https://linksredirect.com/?cid=343988&subid=bb_store_tata_cliq_4401&url=https%3A%2F%2Fwww.tatacliq.com%2F"
+  },
+  {
+    "id": 4402,
+    "name": "Oppo India",
+    "merchant": "Oppo India",
+    "category": "electronics",
+    "payout": "2.14% / Sale",
+    "payout_num": 2.14,
+    "epc_7d": 0.0,
+    "cookie_duration": null,
+    "deeplink_allowed": true,
+    "social_allowed": true,
+    "validation_rate": null,
+    "tracking_url": "https://linksredirect.com/?cid=343988&subid=bb_store_oppo_india_4402&url=https%3A%2F%2Fwww.oppo.com%2Fin%2F"
+  },
+  {
+    "id": 4403,
+    "name": "RealMe",
+    "merchant": "Realme",
+    "category": "electronics",
+    "payout": "1.05% / Sale",
+    "payout_num": 1.05,
+    "epc_7d": 0.0,
+    "cookie_duration": null,
+    "deeplink_allowed": true,
+    "social_allowed": true,
+    "validation_rate": null,
+    "tracking_url": "https://linksredirect.com/?cid=343988&subid=bb_store_realme_4403&url=https%3A%2F%2Fwww.realme.com%2Fin%2F"
+  }
+]

@@ -170,18 +170,23 @@ class TestAntiSelfClickAndMonetization(unittest.TestCase):
 
     def test_cuelinks_unapproved_channel_341273_is_blocked(self):
         fk_url = "https://www.flipkart.com/item/p/itm123"
+        verified_url = "https://www.tatacliq.com/p-mp000000012345"
         with patch.dict(os.environ, {"CUELINKS_PUB_ID": "341273"}, clear=False):
             os.environ.pop("CUELINKS_CHANNEL_APPROVED", None)
             os.environ.pop("FLIPKART_AFFILIATE_ID", None)
             os.environ.pop("FLIPKART_AFFID", None)
             os.environ.pop("EARNKARO_ID", None)
             os.environ.pop("AFFILIATE_REDIRECT_TEMPLATE", None)
-            res = monetize_url(fk_url, allow_unshorten=False)
+            res = monetize_url(verified_url, allow_unshorten=False)
             self.assertFalse(res.is_monetized)
             self.assertNotIn("linksredirect.com", res.monetized_url)
 
         with patch.dict(os.environ, {"CUELINKS_PUB_ID": "341273", "CUELINKS_CHANNEL_APPROVED": "true"}, clear=False):
-            res_ok = monetize_url(fk_url, allow_unshorten=False)
+            res_fk = monetize_url(fk_url, allow_unshorten=False)
+            self.assertFalse(res_fk.is_monetized)
+            self.assertNotIn("linksredirect.com", res_fk.monetized_url)
+
+            res_ok = monetize_url(verified_url, allow_unshorten=False)
             self.assertTrue(res_ok.is_monetized)
             self.assertIn("linksredirect.com/?cid=341273", res_ok.monetized_url)
 

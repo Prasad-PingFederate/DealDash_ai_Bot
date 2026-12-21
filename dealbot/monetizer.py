@@ -474,6 +474,66 @@ def validate_amazon_cloaking(url: str) -> Tuple[bool, str]:
     return True, ""
 
 
+DEFAULT_CUELINKS_CID = "343988"
+_CUELINKS_WRAP_HOSTS = ("linksredirect.com", "www.linksredirect.com", "clnk.in", "www.clnk.in")
+# Verified live-tracking Cuelinks merchants on cid=343988 (synced from bharatbazaro/data/cuelinks_health.json).
+# Unapproved stores (Flipkart, Myntra, AJIO main, Nykaa, Croma, Reliance Digital, Meesho) return plain
+# unmonetized 302s (Rs. 0 commission) and must NOT be wrapped with cid=343988 until approved.
+VERIFIED_CUELINKS_DOMAINS = (
+    "tatacliq.com",
+    "plumgoodness.com",
+    "oppo.com",
+    "realme.com",
+    "ajiogram.ajio.com",
+)
+
+
+def cuelinks_cid() -> str:
+    """Our Cuelinks publisher id (env override, else the approved BharatBazaro default)."""
+    return os.getenv("CUELINKS_PUB_ID", "").strip() or DEFAULT_CUELINKS_CID
+
+
+def is_verified_cuelinks_domain(url: str) -> bool:
+    """Return True iff the target URL host matches a live-tracking merchant on cid=343988."""
+    try:
+        host = urllib.parse.urlparse(url).netloc.lower().split(":")[0].lstrip("www.")
+    except Exception:
+        return False
+    if not host:
+        return False
+    for domain in VERIFIED_CUELINKS_DOMAINS:
+        if host == domain or host.endswith("." + domain):
+            return True
+    return False
+
+
+def enforce_cuelinks_cid(url: str) -> str:
+    """Rewrite any foreign ``cid=`` on a Cuelinks wrapper URL to our publisher id.
+
+    Keeps subid/url and all other params, drops duplicate or case-variant cid keys,
+    and returns the URL unchanged when it is not a Cuelinks wrapper or already
+    carries exactly our cid (idempotent).
+    """
+    if not url:
+        return url
+    parsed = urllib.parse.urlparse(url)
+    host = parsed.netloc.lower().split(":")[0]
+    if host not in _CUELINKS_WRAP_HOSTS:
+        return url
+    pairs = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+    cids = [v.strip() for k, v in pairs if k.lower() == "cid"]
+    target = cuelinks_cid()
+    if not cids and host.endswith("clnk.in"):
+        return url
+    if cids == [target] and any(k == "cid" for k, _ in pairs):
+        return url
+    new_pairs = [("cid", target)] + [(k, v) for k, v in pairs if k.lower() != "cid"]
+    return urllib.parse.urlunparse((
+        parsed.scheme, parsed.netloc, parsed.path, parsed.params,
+        urllib.parse.urlencode(new_pairs), parsed.fragment,
+    ))
+
+
 def monetize_url(
     url: str,
     channel: str = "tg",
@@ -505,6 +565,39 @@ def monetize_url(
 
     # 1. Unshorten redirect URLs with loop & SSRF protection
     expanded_url = unshorten_url(url.strip(), session=session, db_path=db_path) if allow_unshorten else url.strip()
+
+    # 1b. Preserve already-wrapped Cuelinks links (never strip subid or double-wrap).
+    #     If a linksredirect.com wrapper targets Amazon, unwrap it to restore direct Amazon Associates tag.
+    exp_parsed = urllib.parse.urlparse(expanded_url)
+    exp_host = exp_parsed.netloc.lower().split(":")[0]
+    if exp_host in _CUELINKS_WRAP_HOSTS:
+        exp_qs = urllib.parse.parse_qs(exp_parsed.query)
+        inner_url = (exp_qs.get("url") or [None])[0]
+        if inner_url:
+            inner_host = urllib.parse.urlparse(inner_url).netloc.lower().split(":")[0]
+            if any(h in inner_host for h in ("amazon.", "amzn.")):
+                expanded_url = inner_url
+            else:
+                expanded_url = enforce_cuelinks_cid(expanded_url)
+                inner_store = detect_store(inner_url)
+                existing_subid = (exp_qs.get("subid") or [None])[0]
+                return MonetizationResult(
+                    monetized_url=expanded_url,
+                    store=inner_store if inner_store != "unknown" else "cuelinks",
+                    is_monetized=True,
+                    error_reason=None,
+                    subid=existing_subid,
+                    canonical_id=f"{inner_store}-{deal_id or 'deal'}",
+                )
+        else:
+            return MonetizationResult(
+                monetized_url=enforce_cuelinks_cid(expanded_url),
+                store="cuelinks",
+                is_monetized=True,
+                error_reason=None,
+                subid=(exp_qs.get("subid") or [None])[0],
+                canonical_id=f"cuelinks-{deal_id or 'deal'}",
+            )
 
     # 2. Extract variant parameters before stripping
     parsed_expanded = urllib.parse.urlparse(expanded_url)
@@ -603,7 +696,7 @@ def monetize_url(
     subid_agg = custom_subid or build_subid(channel=channel, category=category, deal_id=deal_id, network="aggregator")
     encoded_target = urllib.parse.quote(clean_url, safe="")
 
-    # 7a. Cuelinks (strictly guard unapproved channel 341273 against cuelinks.com/broken-links)
+    # 7a. Cuelinks (guard pending channel 341273 AND restrict cid=343988 to verified live-tracking stores)
     cuelinks_pub_id = os.getenv("CUELINKS_PUB_ID", "").strip()
     cuelinks_approved_env = os.getenv("CUELINKS_CHANNEL_APPROVED", "").strip().lower()
     if cuelinks_approved_env in ("false", "0", "no"):
@@ -614,12 +707,24 @@ def monetize_url(
             "[Monetization Guard] Cuelinks channel 341273 is not approved yet "
             "(set CUELINKS_CHANNEL_APPROVED=true once approved). Skipping linksredirect.com."
         )
+    elif cuelinks_pub_id and not is_verified_cuelinks_domain(clean_url):
+        cuelinks_allowed = False
+        logger.warning(
+            "[Monetization Guard] Skipping unapproved Cuelinks store %s on cid=%s (returns Rs. 0).",
+            store,
+            cuelinks_pub_id,
+        )
     else:
         cuelinks_allowed = bool(cuelinks_pub_id)
 
     if cuelinks_pub_id and cuelinks_allowed:
+        target_for_cuelinks = clean_url
+        if "ajiogram.ajio.com" in urllib.parse.urlparse(clean_url).netloc.lower():
+            # Ajio Gram has Deeplink: No on Cuelinks — homepage only for valid tracking.
+            target_for_cuelinks = "https://ajiogram.ajio.com/"
+        encoded_cuelinks_target = urllib.parse.quote(target_for_cuelinks, safe="")
         cuelinks_url = (
-            f"https://linksredirect.com/?cid={cuelinks_pub_id}&subid={subid_agg}&url={encoded_target}"
+            f"https://linksredirect.com/?cid={cuelinks_pub_id}&subid={subid_agg}&url={encoded_cuelinks_target}"
         )
         return MonetizationResult(
             monetized_url=cuelinks_url,
