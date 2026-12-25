@@ -1,7 +1,33 @@
 {
-  "generated_at_ist": "2026-12-24 18:35 IST",
-  "generated_at_epoch": 1798117510,
+  "generated_at_ist": "2026-12-25 16:34 IST",
+  "generated_at_epoch": 1798196680,
   "top_loot_summary": [
+    {
+      "asin": "B0CYQ4M4N5",
+      "title": "Sony Bravia 55 inches 4K Ultra HD Smart LED Google TV KD-55X74L",
+      "effective_price": 52990,
+      "mrp": 99900,
+      "discount_pct": 47,
+      "savings_inr": 46910,
+      "brand": "Sony",
+      "category": "Electronics & Audio",
+      "affiliate_url": "https://www.amazon.in/dp/B0CYQ4M4N5?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B0CYQ4M4N5.html",
+      "coupon_text": null
+    },
+    {
+      "asin": "B091CR2FXY",
+      "title": "AGARO Regency Air Fryer 12L 1800W with 9 Preset Menus & Rotisserie",
+      "effective_price": 7499,
+      "mrp": 15999,
+      "discount_pct": 53,
+      "savings_inr": 8500,
+      "brand": "Agaro",
+      "category": "Home & Kitchen",
+      "affiliate_url": "https://www.amazon.in/dp/B091CR2FXY?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B091CR2FXY.html",
+      "coupon_text": null
+    },
     {
       "asin": "B08HN6PCDJ",
       "title": "Philips Digital Air Fryer HD9252/90 (4.1 Litre, 1400W Rapid Air Technology)",
@@ -39,32 +65,6 @@
       "category": "Fashion & Footwear",
       "affiliate_url": "https://www.amazon.in/dp/B008A2796G?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
       "deal_url": "https://bharatbazaro.com/deal/B008A2796G.html",
-      "coupon_text": null
-    },
-    {
-      "asin": "B09WDP4MMK",
-      "title": "Samsung 24-inch FHD Flat IPS Monitor (75Hz, AMD FreeSync, Borderless Design)",
-      "effective_price": 7999,
-      "mrp": 16100,
-      "discount_pct": 50,
-      "savings_inr": 8101,
-      "brand": "Samsung",
-      "category": "Laptops & Computing",
-      "affiliate_url": "https://www.amazon.in/dp/B09WDP4MMK?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B09WDP4MMK.html",
-      "coupon_text": null
-    },
-    {
-      "asin": "B0B8NTZ24L",
-      "title": "Puma Unisex Smashic Casual Sneakers (White & Black)",
-      "effective_price": 1899,
-      "mrp": 4499,
-      "discount_pct": 58,
-      "savings_inr": 2600,
-      "brand": "Puma",
-      "category": "Fashion & Footwear",
-      "affiliate_url": "https://www.amazon.in/dp/B0B8NTZ24L?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B0B8NTZ24L.html",
       "coupon_text": null
     }
   ],
@@ -110,43 +110,43 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1798113600,
-    "last_verified_at_epoch": 1798113600,
-    "last_verified_at_ist": "2026-12-24 17:30 IST",
-    "age_hours": 1.1,
+    "posted_at_epoch": 1798196611,
+    "last_verified_at_epoch": 1798196611,
+    "last_verified_at_ist": "2026-12-25 16:33 IST",
+    "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1798113600,
-    "updated_at_ist": "2026-12-24 17:30 IST"
+    "updated_at": 1798196611,
+    "updated_at_ist": "2026-12-25 16:33 IST"
   },
   "best_tier1_deal": {
-    "id": "amazon:B0CYQ4M4N5",
-    "asin": "B0CYQ4M4N5",
-    "title": "Sony Bravia 55 inches 4K Ultra HD Smart LED Google TV KD-55X74L",
-    "brand": "Sony",
+    "id": "amazon:B0B25L78CD",
+    "asin": "B0B25L78CD",
+    "title": "Crucial P3 1TB PCIe 3.0 3D NAND NVMe M.2 SSD up to 3500MB/s",
+    "brand": "Crucial",
     "brand_tier": "tier1",
-    "category": "Electronics & Audio",
-    "image_url": "https://m.media-amazon.com/images/P/B0CYQ4M4N5.jpg",
-    "affiliate_url": "https://www.amazon.in/dp/B0CYQ4M4N5?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-    "mrp": 99900,
-    "list_price": 52990,
-    "effective_price": 52990,
+    "category": "Laptops & Computing",
+    "image_url": "https://m.media-amazon.com/images/P/B0B25L78CD.jpg",
+    "affiliate_url": "https://www.amazon.in/dp/B0B25L78CD?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+    "mrp": 11000,
+    "list_price": 5299,
+    "effective_price": 5299,
     "coupon_discount": null,
     "coupon_text": null,
     "promo_code": null,
-    "bank_offer": "Instant ₹3,000 Off on SBI Credit Card",
-    "discount_pct": 47,
-    "effective_discount_pct": 47,
-    "savings_inr": 46910,
-    "rating": 4.7,
-    "review_count": 14200,
+    "bank_offer": null,
+    "discount_pct": 52,
+    "effective_discount_pct": 52,
+    "savings_inr": 5701,
+    "rating": 4.5,
+    "review_count": 31900,
     "score": 75,
     "buy_confidence": 99,
     "price_context": "all_time_low",
-    "historical_min": 52990,
-    "historical_avg": 52990,
-    "historical_max": 52990,
+    "historical_min": 5299,
+    "historical_avg": 5299,
+    "historical_max": 5299,
     "is_loot": false,
     "is_diwali_steal": false,
     "is_cookie_magnet": false,
@@ -156,21 +156,20 @@
     "extra_offers": [],
     "claim_steps": [
       "🛒 Click 'Grab Deal' to open the official Amazon India product page.",
-      "💳 Select eligible card/payment for instant bank discount: Instant ₹3,000 Off on SBI Credit Card.",
-      "🎉 Complete checkout at the effective deal price of ₹52,990!"
+      "🎉 Complete checkout at the effective deal price of ₹5,299!"
     ],
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1798117495,
-    "last_verified_at_epoch": 1798117495,
-    "last_verified_at_ist": "2026-12-24 18:34 IST",
+    "posted_at_epoch": 1798196673,
+    "last_verified_at_epoch": 1798196673,
+    "last_verified_at_ist": "2026-12-25 16:34 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1798117495,
-    "updated_at_ist": "2026-12-24 18:34 IST"
+    "updated_at": 1798196673,
+    "updated_at_ist": "2026-12-25 16:34 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -181,38 +180,38 @@
       "deal_url": "https://bharatbazaro.com/deal/B0C46DW3KH.html"
     },
     "electronics": {
-      "asin": "B0CYQ4M4N5",
-      "title": "Sony Bravia 55 inches 4K Ultra HD Smart LED Google TV KD-55X74L",
-      "effective_price": 52990,
-      "discount_pct": 47,
-      "deal_url": "https://bharatbazaro.com/deal/B0CYQ4M4N5.html"
+      "asin": "B0B25L78CD",
+      "title": "Crucial P3 1TB PCIe 3.0 3D NAND NVMe M.2 SSD up to 3500MB/s",
+      "effective_price": 5299,
+      "discount_pct": 52,
+      "deal_url": "https://bharatbazaro.com/deal/B0B25L78CD.html"
     },
     "home": {
-      "asin": "B091CR2FXY",
-      "title": "AGARO Regency Air Fryer 12L 1800W with 9 Preset Menus & Rotisserie",
-      "effective_price": 7499,
-      "discount_pct": 53,
-      "deal_url": "https://bharatbazaro.com/deal/B091CR2FXY.html"
+      "asin": "B002MPPTB8",
+      "title": "Hawkins Futura Hard Anodised Pressure Cooker 3 Litre with Induction Base",
+      "effective_price": 2499,
+      "discount_pct": 25,
+      "deal_url": "https://bharatbazaro.com/deal/B002MPPTB8.html"
     },
     "fashion": {
-      "asin": "B08V5Q4X1A",
-      "title": "Nike Mens Revolution 6 Running Shoes (Lightweight & Breathable)",
-      "effective_price": 2499,
-      "discount_pct": 37,
-      "deal_url": "https://bharatbazaro.com/deal/B08V5Q4X1A.html"
+      "asin": "B077S2W1G8",
+      "title": "Skechers Mens Go Walk Max Sneaker (Slip-on Cushioning)",
+      "effective_price": 2799,
+      "discount_pct": 44,
+      "deal_url": "https://bharatbazaro.com/deal/B077S2W1G8.html"
     },
     "grocery": {
-      "asin": "B078V5T429",
-      "title": "Plum Green Tea Pore Cleansing Face Wash with Glycolic Acid, 100ml (Pack of 2)",
+      "asin": "B00GXZS620",
+      "title": "Nivea Men Active Clean Shower Gel Body Wash 500ml (Pack of 2 Mega Value)",
       "effective_price": 349,
-      "discount_pct": 49,
-      "deal_url": "https://bharatbazaro.com/deal/B078V5T429.html"
+      "discount_pct": 50,
+      "deal_url": "https://bharatbazaro.com/deal/B00GXZS620.html"
     }
   },
   "market_stats": {
-    "total_deals": 155,
-    "loot_count": 4,
+    "total_deals": 152,
+    "loot_count": 3,
     "max_discount_pct": 89,
-    "total_savings_inr": 502178
+    "total_savings_inr": 491855
   }
 }
