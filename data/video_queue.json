@@ -15,25 +15,7 @@
     "image_url": "https://m.media-amazon.com/images/P/B0BC8P3X64.jpg",
     "base_affiliate_url": "https://www.amazon.in/dp/B0BC8P3X64?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
     "video_eligible": true,
-    "updated_at": "2026-12-25T12:09:48Z"
-  },
-  {
-    "asin": "B0CYQ4M4N5",
-    "title": "Sony Bravia 55 inches 4K Ultra HD Smart LED Google TV KD-55X74L",
-    "has_real_title": true,
-    "category": "Electronics & Audio",
-    "mrp": 99900,
-    "live_price": 52990,
-    "coupon_discount": 0,
-    "effective_price": 52990,
-    "commission_rate": 0.015,
-    "expected_commission": 794.85,
-    "epc_score": 365.17,
-    "rating": 4.7,
-    "image_url": "https://m.media-amazon.com/images/P/B0CYQ4M4N5.jpg",
-    "base_affiliate_url": "https://www.amazon.in/dp/B0CYQ4M4N5?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
-    "video_eligible": true,
-    "updated_at": "2026-12-25T12:09:48Z"
+    "updated_at": "2026-12-25T13:14:42Z"
   },
   {
     "asin": "B0CHX24XGQ",
@@ -51,6 +33,24 @@
     "image_url": "https://m.media-amazon.com/images/P/B0CHX24XGQ.jpg",
     "base_affiliate_url": "https://www.amazon.in/dp/B0CHX24XGQ?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
     "video_eligible": true,
-    "updated_at": "2026-12-25T12:09:48Z"
+    "updated_at": "2026-12-25T13:14:42Z"
+  },
+  {
+    "asin": "B0B3C9L764",
+    "title": "Apple MacBook Air Laptop with M2 chip (13.6-inch Liquid Retina, 8GB RAM, 256GB SSD)",
+    "has_real_title": true,
+    "category": "Laptops & Computing",
+    "mrp": 99900,
+    "live_price": 79990,
+    "coupon_discount": 0,
+    "effective_price": 79990,
+    "commission_rate": 0.015,
+    "expected_commission": 1199.85,
+    "epc_score": 234.57,
+    "rating": 4.7,
+    "image_url": "https://m.media-amazon.com/images/P/B0B3C9L764.jpg",
+    "base_affiliate_url": "https://www.amazon.in/dp/B0B3C9L764?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
+    "video_eligible": true,
+    "updated_at": "2026-12-25T13:14:42Z"
   }
 ]
