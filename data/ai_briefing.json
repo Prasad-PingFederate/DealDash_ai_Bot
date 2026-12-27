@@ -1,6 +1,6 @@
 {
-  "generated_at_ist": "2026-12-27 18:31 IST",
-  "generated_at_epoch": 1798376480,
+  "generated_at_ist": "2026-12-27 18:48 IST",
+  "generated_at_epoch": 1798377528,
   "top_loot_summary": [
     {
       "asin": "B0BBWH1R8H",
@@ -13,19 +13,6 @@
       "category": "Laptops & Computing",
       "affiliate_url": "https://www.amazon.in/dp/B0BBWH1R8H?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
       "deal_url": "https://bharatbazaro.com/deal/B0BBWH1R8H.html",
-      "coupon_text": null
-    },
-    {
-      "asin": "B0B8NTZ24L",
-      "title": "Puma Unisex Smashic Casual Sneakers (White & Black)",
-      "effective_price": 1899,
-      "mrp": 4499,
-      "discount_pct": 58,
-      "savings_inr": 2600,
-      "brand": "Puma",
-      "category": "Fashion & Footwear",
-      "affiliate_url": "https://www.amazon.in/dp/B0B8NTZ24L?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B0B8NTZ24L.html",
       "coupon_text": null
     },
     {
@@ -65,6 +52,19 @@
       "category": "Fashion & Footwear",
       "affiliate_url": "https://www.amazon.in/dp/B008A2796G?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
       "deal_url": "https://bharatbazaro.com/deal/B008A2796G.html",
+      "coupon_text": null
+    },
+    {
+      "asin": "B08HN6PCDJ",
+      "title": "Philips Digital Air Fryer HD9252/90 (4.1 Litre, 1400W Rapid Air Technology)",
+      "effective_price": 6999,
+      "mrp": 11995,
+      "discount_pct": 42,
+      "savings_inr": 4996,
+      "brand": "Philips",
+      "category": "Home & Kitchen",
+      "affiliate_url": "https://www.amazon.in/dp/B08HN6PCDJ?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B08HN6PCDJ.html",
       "coupon_text": null
     }
   ],
@@ -110,15 +110,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1798375449,
-    "last_verified_at_epoch": 1798375449,
-    "last_verified_at_ist": "2026-12-27 18:14 IST",
+    "posted_at_epoch": 1798376480,
+    "last_verified_at_epoch": 1798376480,
+    "last_verified_at_ist": "2026-12-27 18:31 IST",
     "age_hours": 0.3,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1798375449,
-    "updated_at_ist": "2026-12-27 18:14 IST"
+    "updated_at": 1798376480,
+    "updated_at_ist": "2026-12-27 18:31 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B0C46DW3KH",
@@ -162,15 +162,15 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1798375449,
-    "last_verified_at_epoch": 1798375449,
-    "last_verified_at_ist": "2026-12-27 18:14 IST",
+    "posted_at_epoch": 1798376480,
+    "last_verified_at_epoch": 1798376480,
+    "last_verified_at_ist": "2026-12-27 18:31 IST",
     "age_hours": 0.3,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1798375449,
-    "updated_at_ist": "2026-12-27 18:14 IST"
+    "updated_at": 1798376480,
+    "updated_at_ist": "2026-12-27 18:31 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -195,11 +195,11 @@
       "deal_url": "https://bharatbazaro.com/deal/B002MPPTB8.html"
     },
     "fashion": {
-      "asin": "B08V5Q4X1A",
-      "title": "Nike Mens Revolution 6 Running Shoes (Lightweight & Breathable)",
-      "effective_price": 2499,
-      "discount_pct": 37,
-      "deal_url": "https://bharatbazaro.com/deal/B08V5Q4X1A.html"
+      "asin": "B0B8NTZ24L",
+      "title": "Puma Unisex Smashic Casual Sneakers (White & Black)",
+      "effective_price": 1899,
+      "discount_pct": 58,
+      "deal_url": "https://bharatbazaro.com/deal/B0B8NTZ24L.html"
     },
     "grocery": {
       "asin": "B07V2QJ412",
@@ -210,9 +210,9 @@
     }
   },
   "market_stats": {
-    "total_deals": 149,
-    "loot_count": 4,
-    "max_discount_pct": 83,
-    "total_savings_inr": 479158
+    "total_deals": 152,
+    "loot_count": 3,
+    "max_discount_pct": 89,
+    "total_savings_inr": 493054
   }
 }
