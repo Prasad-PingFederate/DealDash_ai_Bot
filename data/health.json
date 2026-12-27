@@ -1,13 +1,13 @@
 {
-  "timestamp_ist": "2026-12-26 14:46:17 IST",
-  "timestamp_epoch": 1798276577,
+  "timestamp_ist": "2026-12-27 15:11:00 IST",
+  "timestamp_epoch": 1798364460,
   "overall_status": "DEGRADED",
   "checks": [
     {
       "name": "Gemini API",
       "status": "failed",
       "model": "gemini-3.5-flash-lite",
-      "latency_ms": 130,
+      "latency_ms": 156,
       "detail": "HTTP 400: {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"Request contains an invalid argument.\",\n    \"status\": \"INVALID_ARGUMENT\""
     },
     {
@@ -21,7 +21,7 @@
       "name": "OpenRouter Fallback",
       "status": "failed",
       "model": "google/gemma-4-26b-a4b-it:free",
-      "latency_ms": 198,
+      "latency_ms": 200,
       "detail": "All candidate models in fallback chain failed"
     },
     {
@@ -35,38 +35,38 @@
       "name": "Deal Discovery Feeds",
       "status": "warning",
       "candidate_count": 0,
-      "latency_ms": 497,
+      "latency_ms": 657,
       "detail": "Feeds reachable but 0 candidates qualified discount filter"
     },
     {
       "name": "Amazon.in Scraper",
       "status": "warning",
       "stock_status": "unknown",
-      "live_price": "N/A",
-      "latency_ms": 286,
-      "detail": "Status: unknown, Price: \u20b9N/A"
+      "live_price": "\u20b94,451",
+      "latency_ms": 2953,
+      "detail": "Status: unknown, Price: \u20b94451"
     },
     {
       "name": "SQLite Integrity",
       "status": "ok",
-      "active_deals": 179,
+      "active_deals": 181,
       "integrity": "ok",
       "latency_ms": 7,
-      "detail": "PRAGMA: ok, Active Deals: 179"
+      "detail": "PRAGMA: ok, Active Deals: 181"
     },
     {
       "name": "BharatBazaro Live",
       "status": "ok",
       "live_deals": 184,
-      "feed_age_min": 149,
-      "latency_ms": 186,
-      "detail": "184 live deals online (synced 149m ago)"
+      "feed_age_min": 63,
+      "latency_ms": 130,
+      "detail": "184 live deals online (synced 63m ago)"
     },
     {
       "name": "Telegram Bot API",
       "status": "ok",
       "bot_username": "DealDash_ai_Bot",
-      "latency_ms": 351,
+      "latency_ms": 344,
       "detail": "@DealDash_ai_Bot -> Flash Deals 24/7 Amazon, Flipkart, Myntra, TataCliQ"
     }
   ]
