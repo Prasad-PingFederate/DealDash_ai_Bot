@@ -106,20 +106,88 @@ import logging
 import os
 import re
 import time
-from datetime import datetime, timezone
+import urllib.parse
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
+
+def _render_analytics_head_tags() -> str:
+    """Emit env-driven Search Console, GA4/Google Ads, and Clarity tags (zero hardcoded fake IDs)."""
+    tags: List[str] = []
+    gsv = os.getenv("GOOGLE_SITE_VERIFICATION", "").strip()
+    if gsv:
+        tags.append(f'<meta name="google-site-verification" content="{html_lib.escape(gsv, quote=True)}">')
+    ga_id = os.getenv("GA_MEASUREMENT_ID", "").strip()
+    aw_id = (os.getenv("GOOGLE_ADS_ID") or os.getenv("AW_CONVERSION_ID") or "").strip()
+    primary_gtag_id = ga_id or aw_id
+    if primary_gtag_id:
+        cfg_lines = [f"gtag('config', '{html_lib.escape(ga_id, quote=True)}');"] if ga_id else []
+        if aw_id and aw_id != ga_id:
+            cfg_lines.append(f"gtag('config', '{html_lib.escape(aw_id, quote=True)}');")
+        tags.append(
+            f'<script async src="https://www.googletagmanager.com/gtag/js?id={html_lib.escape(primary_gtag_id, quote=True)}"></script>\n'
+            f"  <script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}"
+            f"gtag('js',new Date());{''.join(cfg_lines)}</script>"
+        )
+    clarity_id = os.getenv("CLARITY_PROJECT_ID", "").strip()
+    if clarity_id:
+        safe_cid = html_lib.escape(clarity_id, quote=True)
+        tags.append(
+            f"<script>(function(c,l,a,r,i,t,y){{c[a]=c[a]||function(){{(c[a].q=c[a].q||[]).push(arguments)}};"
+            f"t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;"
+            f"y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);}})"
+            f"(window,document,'clarity','script','{safe_cid}');</script>"
+        )
+    return ("\n  " + "\n  ".join(tags)) if tags else ""
+
+
+def _category_url_for(category: str) -> str:
+    c = (category or "").lower()
+    if "mobile" in c:
+        return "https://bharatbazaro.com/mobiles.html"
+    if "electronic" in c or "audio" in c or "laptop" in c or "comput" in c:
+        return "https://bharatbazaro.com/electronics.html"
+    if "home" in c or "kitchen" in c or "appliance" in c:
+        return "https://bharatbazaro.com/home.html"
+    if "fashion" in c or "footwear" in c or "watch" in c:
+        return "https://bharatbazaro.com/fashion.html"
+    if "beauty" in c or "skincare" in c or "groom" in c:
+        return "https://bharatbazaro.com/beauty.html"
+    if "grocery" in c or "personal care" in c:
+        return "https://bharatbazaro.com/grocery.html"
+    return "https://bharatbazaro.com/deals.html"
+
+
+def _dynamic_price_valid_until() -> str:
+    return (datetime.now(timezone.utc) + timedelta(hours=24)).strftime("%Y-%m-%d")
+
+
+def _short_seo_title(raw_title: str, eff_price: int, disc_pct: int, max_len: int = 68) -> str:
+    suffix = f" — ₹{eff_price:,} | BharatBazaro" if eff_price > 0 else " | BharatBazaro"
+    if disc_pct >= 15 and eff_price > 0 and len(f" — ₹{eff_price:,} ({disc_pct}% Off) | BharatBazaro") <= 28:
+        cand = f"{raw_title} — ₹{eff_price:,} ({disc_pct}% Off) | BharatBazaro"
+        if len(cand) <= max_len:
+            return cand
+    budget = max(20, max_len - len(suffix))
+    head = raw_title if len(raw_title) <= budget else raw_title[: budget - 1].rstrip(" -,|") + "…"
+    return f"{head}{suffix}"
+
+
+def _is_placeholder_title(raw_title: str) -> bool:
+    t = (raw_title or "").strip().lower()
+    return (not t) or t.startswith("amazon deal") or t.startswith("trending amazon deal")
+
 PAGE_CONFIGS = [
     {
         "filename": "index.html",
-        "title": "BharatBazaro — Live Amazon India Loot Deals, Price Drop Radar & Hidden Coupon Finder (2026)",
+        "title": "BharatBazaro — Live Amazon India Deals, Price Drops & Coupons",
         "canonical": "https://bharatbazaro.com/",
-        "meta_description": "Discover screaming Amazon India price drops, 80% off lightning loot deals, and stackable hidden on-page coupons verified live 24/7 with BharatBazaro's AI Deal Radar.",
+        "meta_description": "Verified Amazon India price drops, loot alerts, and stackable on-page coupons updated live with tracked price history on BharatBazaro.",
         "hero_title": 'India\'s 24/7 AI Deal & <span class="gradient-text">Price Drop Radar</span>',
-        "hero_subtitle": "Real-time price error alerts, stackable on-page coupons, Keepa charts & BuyHatke-inspired confidence ratings verified autonomously every cycle.",
+        "hero_subtitle": "Real-time price drop alerts, stackable on-page coupons, Keepa charts & deal confidence ratings verified every cycle.",
         "category_slug": "all",
         "initial_filter": None,
         "initial_max_price": None,
@@ -127,11 +195,11 @@ PAGE_CONFIGS = [
     },
     {
         "filename": "deals.html",
-        "title": "Today's Top Amazon Loot Deals, Price Errors & 80% Off Lightning Offers | BharatBazaro",
+        "title": "Today's Top Amazon Loot Deals & Steep Price Drops | BharatBazaro",
         "canonical": "https://bharatbazaro.com/deals.html",
-        "meta_description": "Today's verified Amazon India loot deals, 80% off lightning price errors, and screaming discounts verified live 24/7 by BharatBazaro AI Deal Radar.",
-        "hero_title": 'Today\'s Top Amazon <span class="gradient-text">Loot Deals & 80% Off Offers</span>',
-        "hero_subtitle": "Autonomous radar tracking price errors, 70%–90% off lightning deals, and screaming Amazon discounts verified live.",
+        "meta_description": "Today's verified Amazon India loot deals, steep price drops, and limited-time lightning offers tracked live on BharatBazaro.",
+        "hero_title": 'Today\'s Top Amazon <span class="gradient-text">Loot Deals & Price Drops</span>',
+        "hero_subtitle": "Automated radar tracking steep lightning deals and verified Amazon India discounts live.",
         "category_slug": None,
         "initial_filter": "loot",
         "initial_max_price": None,
@@ -139,11 +207,11 @@ PAGE_CONFIGS = [
     },
     {
         "filename": "mobiles.html",
-        "title": "Best Mobile Phone Deals Today in India — iPhone, Samsung, OnePlus Price Drops | BharatBazaro",
+        "title": "Mobile Deals & Accessories Price Drops India | BharatBazaro",
         "canonical": "https://bharatbazaro.com/mobiles.html",
-        "meta_description": "Best smartphone and mobile phone deals today in India. Live price drops on iPhones, Samsung Galaxy, OnePlus, chargers, cases, and mobile accessories.",
-        "hero_title": 'Best Mobile Phone Deals & <span class="gradient-text">Smartphone Price Drops</span>',
-        "hero_subtitle": "Live automated price drops on iPhones, Samsung Galaxy, OnePlus, chargers, and mobile accessories.",
+        "meta_description": "Verified Amazon India deals on mobile accessories, chargers, cables, cases, power banks, and audio gear.",
+        "hero_title": 'Mobile Accessories & <span class="gradient-text">Phone Tech Drops</span>',
+        "hero_subtitle": "Live automated price drops on chargers, cables, cases, power banks, and mobile accessories.",
         "category_slug": "mobiles",
         "initial_filter": None,
         "initial_max_price": None,
@@ -151,11 +219,11 @@ PAGE_CONFIGS = [
     },
     {
         "filename": "electronics.html",
-        "title": "Top Electronics, Headphones, Laptops & Smartwatch Price Drops Today | BharatBazaro",
+        "title": "Electronics, Headphones & Laptop Deals India | BharatBazaro",
         "canonical": "https://bharatbazaro.com/electronics.html",
         "meta_description": "Top electronics, noise-cancelling headphones, gaming laptops, smartwatches, and computing gear price drops on Amazon India.",
         "hero_title": 'Top Electronics, Audio & <span class="gradient-text">Laptop Price Drops Today</span>',
-        "hero_subtitle": "Discover screaming discounts on noise-cancelling headphones, laptops, PC accessories, and smart electronics.",
+        "hero_subtitle": "Discover verified discounts on noise-cancelling headphones, laptops, PC accessories, and smart electronics.",
         "category_slug": "electronics",
         "initial_filter": None,
         "initial_max_price": None,
@@ -163,11 +231,11 @@ PAGE_CONFIGS = [
     },
     {
         "filename": "home.html",
-        "title": "Home & Kitchen Appliances Loot Deals — Air Fryers, Mixer Grinders & Daily Essentials | BharatBazaro",
+        "title": "Home & Kitchen Appliances Deals Today India | BharatBazaro",
         "canonical": "https://bharatbazaro.com/home.html",
-        "meta_description": "Home and kitchen appliances loot deals in India. Air fryers, mixer grinders, cookware, water purifiers, and home essentials with verified price drops.",
+        "meta_description": "Home and kitchen appliances deals in India: air fryers, mixer grinders, cookware, water purifiers, and home essentials.",
         "hero_title": 'Home & Kitchen Appliances <span class="gradient-text">Loot Deals & Offers</span>',
-        "hero_subtitle": "Unbeatable price drops on air fryers, mixer grinders, cookware, water purifiers, and home essentials.",
+        "hero_subtitle": "Verified price drops on air fryers, mixer grinders, cookware, water purifiers, and home essentials.",
         "category_slug": "home",
         "initial_filter": None,
         "initial_max_price": None,
@@ -175,11 +243,11 @@ PAGE_CONFIGS = [
     },
     {
         "filename": "fashion.html",
-        "title": "Branded Fashion, Footwear & Watch Loot Deals Today (50%–85% Off) | BharatBazaro",
+        "title": "Branded Fashion, Footwear & Watch Deals India | BharatBazaro",
         "canonical": "https://bharatbazaro.com/fashion.html",
-        "meta_description": "Branded fashion, footwear, sneakers, and luxury watch deals today (50%–85% off) on Amazon India verified by BharatBazaro.",
-        "hero_title": 'Branded Fashion, Footwear & <span class="gradient-text">Watch Loot Deals (50%–85% Off)</span>',
-        "hero_subtitle": "Steep discounts on Puma, Adidas, Casio, Levi's, sneakers, formal wear, and designer accessories.",
+        "meta_description": "Branded fashion, footwear, sneakers, and watch deals on Amazon India verified live by BharatBazaro.",
+        "hero_title": 'Branded Fashion, Footwear & <span class="gradient-text">Watch Deals Today</span>',
+        "hero_subtitle": "Verified discounts on Puma, Adidas, Casio, Levi's, sneakers, apparel, and accessories.",
         "category_slug": "fashion",
         "initial_filter": None,
         "initial_max_price": None,
@@ -187,9 +255,9 @@ PAGE_CONFIGS = [
     },
     {
         "filename": "grocery.html",
-        "title": "Online Grocery, Skincare & Amazon Subscribe & Save Coupon Deals India | BharatBazaro",
+        "title": "Grocery, Skincare & Subscribe & Save Deals India | BharatBazaro",
         "canonical": "https://bharatbazaro.com/grocery.html",
-        "meta_description": "Online grocery, skincare, and daily essentials with extra stackable on-page coupons and Amazon Subscribe & Save deals in India.",
+        "meta_description": "Online grocery, skincare, and daily essentials with stackable on-page coupons and Subscribe & Save deals in India.",
         "hero_title": 'Online Grocery, Skincare & <span class="gradient-text">Subscribe & Save Coupon Deals</span>',
         "hero_subtitle": "Extra stackable on-page coupons and discounts on daily groceries, personal care, dry fruits, and skincare.",
         "category_slug": "grocery",
@@ -199,11 +267,11 @@ PAGE_CONFIGS = [
     },
     {
         "filename": "beauty.html",
-        "title": "Best Beauty, Skincare & Grooming Deals on Amazon India (Dove, Minimalist, Cetaphil, L'Oreal, Nivea, Colgate) | BharatBazaro",
+        "title": "Beauty, Skincare & Grooming Deals Amazon India | BharatBazaro",
         "canonical": "https://bharatbazaro.com/beauty.html",
-        "meta_description": "Best beauty, skincare, and grooming deals on Amazon India. Live verified price drops and value pack steals on Dove, Minimalist, Cetaphil, L'Oreal, Nivea, and Colgate.",
+        "meta_description": "Verified Amazon India beauty, skincare, and grooming deals on Dove, Minimalist, Cetaphil, L'Oreal, Nivea, and Colgate.",
         "hero_title": 'Best Beauty, Skincare & <span class="gradient-text">Grooming Deals on Amazon India</span>',
-        "hero_subtitle": "Autonomous radar tracking verified discounts on Dove, Minimalist, Cetaphil, L'Oreal, Nivea, Colgate & top personal care brands.",
+        "hero_subtitle": "Verified discounts on Dove, Minimalist, Cetaphil, L'Oreal, Nivea, Colgate & top personal care brands.",
         "category_slug": "beauty",
         "initial_filter": None,
         "initial_max_price": None,
@@ -213,23 +281,36 @@ PAGE_CONFIGS = [
     # ── High-Intent Price Stores & Coupon Landing Pages ──
     {
         "filename": "under-99.html",
-        "title": "Amazon ₹99 Store India — Best Daily Essentials & Loot Deals Under ₹99 Today | BharatBazaro",
+        "title": "Amazon ₹99 Store India — Deals Under ₹99 Today | BharatBazaro",
         "canonical": "https://bharatbazaro.com/under-99.html",
-        "meta_description": "Amazon India ₹99 store loot deals today. Discover verified daily essentials, mobile cables, kitchen accessories, and budget loots under ₹99 with BharatBazaro.",
-        "hero_title": 'Amazon ₹99 Store India — <span class="gradient-text">Loot Deals Under ₹99</span>',
-        "hero_subtitle": "Verified daily essentials, mobile accessories, kitchen loots, and budget deals under ₹99 updated live 24/7.",
+        "meta_description": "Verified Amazon India deals strictly under ₹99: daily essentials, cables, kitchen accessories, and budget steals.",
+        "hero_title": 'Amazon ₹99 Store India — <span class="gradient-text">Deals Under ₹99</span>',
+        "hero_subtitle": "Verified daily essentials, accessories, and budget deals strictly under ₹99 updated live.",
         "category_slug": None,
         "initial_filter": None,
         "initial_max_price": 99,
         "breadcrumb_name": "₹99 Store",
     },
     {
+        "filename": "under-199.html",
+        "title": "Amazon Deals Under ₹199 India Today | BharatBazaro",
+        "canonical": "https://bharatbazaro.com/under-199.html",
+        "meta_description": "Verified Amazon India deals strictly under ₹199: FMCG value packs, skincare, cables, and everyday steals.",
+        "hero_title": 'Top Amazon Deals <span class="gradient-text">Under ₹199 Today</span>',
+        "hero_subtitle": "Verified budget steals, value packs, and everyday essentials strictly under ₹199.",
+        "category_slug": None,
+        "initial_filter": None,
+        "initial_max_price": 199,
+        "breadcrumb_name": "Deals Under ₹199",
+        "subtag": "bb-seo-under199",
+    },
+    {
         "filename": "under-299.html",
-        "title": "Viral Daily Essentials & Value Pack Steals Under ₹299 on Amazon India | BharatBazaro",
+        "title": "Amazon Deals Under ₹299 — Value Packs India | BharatBazaro",
         "canonical": "https://bharatbazaro.com/under-299.html",
-        "meta_description": "Viral daily essentials, FMCG value packs, skincare loots, and steals under ₹299 on Amazon India verified live 24/7 with BharatBazaro AI Deal Radar.",
-        "hero_title": 'Viral Daily Essentials & <span class="gradient-text">Steals Under ₹299</span>',
-        "hero_subtitle": "Unbeatable price drops and quantity value packs on skincare, personal care, cables, and home loots under ₹299.",
+        "meta_description": "Daily essentials, FMCG value packs, skincare, and steals strictly under ₹299 on Amazon India verified live.",
+        "hero_title": 'Daily Essentials & <span class="gradient-text">Steals Under ₹299</span>',
+        "hero_subtitle": "Verified price drops and value packs on skincare, personal care, cables, and home essentials under ₹299.",
         "category_slug": None,
         "initial_filter": None,
         "initial_max_price": 299,
@@ -238,11 +319,11 @@ PAGE_CONFIGS = [
     },
     {
         "filename": "under-499.html",
-        "title": "Top Amazon Deals Under ₹499 Today in India (50%–85% Off Verified Drops) | BharatBazaro",
+        "title": "Amazon Deals Under ₹499 Today India | BharatBazaro",
         "canonical": "https://bharatbazaro.com/under-499.html",
-        "meta_description": "Top Amazon deals under ₹499 in India. 50%–85% off earbuds, t-shirts, power banks, and daily essentials verified live.",
-        "hero_title": 'Top Amazon Deals <span class="gradient-text">Under ₹499 (50%–85% Off)</span>',
-        "hero_subtitle": "Discover screaming discounts on Bluetooth earbuds, branded apparel, power accessories, and home items under ₹499.",
+        "meta_description": "Top Amazon India deals strictly under ₹499: earbuds, apparel, power accessories, and daily essentials verified live.",
+        "hero_title": 'Top Amazon Deals <span class="gradient-text">Under ₹499 Today</span>',
+        "hero_subtitle": "Verified discounts on accessories, apparel, home items, and everyday essentials under ₹499.",
         "category_slug": None,
         "initial_filter": None,
         "initial_max_price": 499,
@@ -250,11 +331,11 @@ PAGE_CONFIGS = [
     },
     {
         "filename": "under-999.html",
-        "title": "Best Earbuds, Smartwatches, Shoes & Gadgets Under ₹999 on Amazon India Today | BharatBazaro",
+        "title": "Earbuds, Watches & Gadgets Under ₹999 India | BharatBazaro",
         "canonical": "https://bharatbazaro.com/under-999.html",
-        "meta_description": "Best earbuds, smartwatches, running shoes, and tech gadgets under ₹999 on Amazon India today with verified price error alerts.",
+        "meta_description": "Earbuds, smartwatches, shoes, and tech gadgets strictly under ₹999 on Amazon India verified live.",
         "hero_title": 'Best Gadgets & Shoes <span class="gradient-text">Under ₹999 Today</span>',
-        "hero_subtitle": "Verified price drops on wireless earbuds, smartwatches, sneakers, and smart home gadgets under ₹999.",
+        "hero_subtitle": "Verified price drops on wireless earbuds, smartwatches, sneakers, and home gadgets under ₹999.",
         "category_slug": None,
         "initial_filter": None,
         "initial_max_price": 999,
@@ -262,11 +343,11 @@ PAGE_CONFIGS = [
     },
     {
         "filename": "coupons.html",
-        "title": "Amazon India Hidden Checkbox Coupons, Subscribe & Save & Bank Offer Finder Today | BharatBazaro",
+        "title": "Amazon India Hidden Coupons & Bank Offers | BharatBazaro",
         "canonical": "https://bharatbazaro.com/coupons.html",
-        "meta_description": "Amazon India hidden checkbox coupons, Subscribe & Save discounts, and instant bank card offers verified live by BharatBazaro.",
+        "meta_description": "Amazon India clip-on checkbox coupons, Subscribe & Save discounts, and bank card offers verified live by BharatBazaro.",
         "hero_title": 'Hidden Checkbox Coupons & <span class="gradient-text">Bank Offer Finder</span>',
-        "hero_subtitle": "Autonomous scanner tracking clip-on Amazon coupons, extra 10%–20% Subscribe & Save discounts, and promo codes.",
+        "hero_subtitle": "Scanner tracking clip-on Amazon coupons, Subscribe & Save discounts, and promo codes.",
         "category_slug": None,
         "initial_filter": "coupons",
         "initial_max_price": None,
@@ -429,8 +510,7 @@ def render_deal_card_html(d: Dict[str, Any], card_index: int = 0, subtag: Option
     badges = []
     if d.get("is_new") or (d.get("age_hours") is not None and d.get("age_hours") <= 2.0):
         badges.append('<span class="badge-tag badge-new">⚡ NEW</span>')
-    is_diwali_steal = bool(d.get("is_diwali_steal") or (savings_inr >= 1000 and disc_pct >= 25))
-    if is_diwali_steal:
+    if d.get("is_diwali_steal"):
         badges.append('<span class="badge-tag badge-diwali">🔥 DIWALI STEAL</span>')
     if d.get("is_cookie_magnet"):
         badges.append('<span class="badge-tag badge-magnet">⚡ VIRAL DAILY STEAL</span>')
@@ -658,7 +738,7 @@ def render_deal_card_html(d: Dict[str, Any], card_index: int = 0, subtag: Option
 
         <div class="card-footer">
           <a href="{aff_btn_url}" target="_blank" rel="sponsored nofollow noopener" class="btn-buy-deal">
-            <span>{'🛒 Grab Daily Steal on Amazon ↗' if d.get('is_cookie_magnet') else ('🛒 Grab Diwali Deal on Amazon ↗' if (buy_conf >= 80 or d.get('is_diwali_steal') or eff_price >= 2000) else '🛒 Grab Deal on Amazon ↗')}</span>
+            <span>{'🛒 Grab Daily Steal on Amazon ↗' if d.get('is_cookie_magnet') else ('🛒 Grab Diwali Deal on Amazon ↗' if d.get('is_diwali_steal') else '🛒 Grab Deal on Amazon ↗')}</span>
           </a>
           <button class="btn-card-share" data-asin="{asin}" title="Share Deal via WhatsApp / Copy Link">
             <span>📤 Share</span>
@@ -753,16 +833,16 @@ def build_structured_data(page_cfg: dict, page_deals: list) -> str:
                 "@type": "Offer",
                 "priceCurrency": "INR",
                 "price": str(eff_price),
-                "priceValidUntil": "2026-12-31",
+                "priceValidUntil": _dynamic_price_valid_until(),
                 "availability": "https://schema.org/InStock",
                 "url": aff_url
             }
         }
-        if d.get("rating"):
+        if d.get("rating") and d.get("review_count"):
             prod_schema["aggregateRating"] = {
                 "@type": "AggregateRating",
                 "ratingValue": str(d.get("rating")),
-                "reviewCount": str(d.get("review_count") or 1)
+                "reviewCount": str(d.get("review_count"))
             }
         items.append({
             "@type": "ListItem",
@@ -816,13 +896,9 @@ def filter_deals_for_page(page_cfg: dict, all_deals: List[Dict[str, Any]]) -> Li
         return coupons[:30]
 
     if max_price is not None:
-        matched = [d for d in all_deals if (d.get("effective_price") or d.get("list_price") or 0) <= max_price]
-        if len(matched) < 6:
-            # Backfill with nearest lowest price deals
-            sorted_all = sorted(all_deals, key=lambda x: (x.get("effective_price") or x.get("list_price") or 999999))
-            matched = sorted_all[:max(6, len(matched))]
-        else:
-            matched.sort(key=lambda x: (x.get("effective_price") or x.get("list_price") or 999999))
+        # Strict price bucket filtering — never backfill higher-priced items onto /under-99, /under-199, etc.
+        matched = [d for d in all_deals if 0 < (d.get("effective_price") or d.get("list_price") or 0) <= max_price]
+        matched.sort(key=lambda x: (x.get("effective_price") or x.get("list_price") or 999999))
         return matched[:30]
 
     if not slug or slug == "all":
@@ -862,25 +938,32 @@ def filter_deals_for_page(page_cfg: dict, all_deals: List[Dict[str, Any]]) -> Li
 def build_head_html(page_cfg: dict, page_deals: list) -> str:
     """Build a clean, standard, Google-compliant head block for any page."""
     ld_json = build_structured_data(page_cfg, page_deals)
+    esc_title = html_lib.escape(page_cfg["title"])
+    esc_desc = html_lib.escape(page_cfg["meta_description"])
+    esc_canon = html_lib.escape(page_cfg["canonical"], quote=True)
+    analytics_tags = _render_analytics_head_tags()
+    fonts_url = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
     return f'''<head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{page_cfg["title"]}</title>
-  <meta name="description" content="{page_cfg["meta_description"]}">
-  <meta name="keywords" content="Amazon deals, price drop alert, loot deals, coupons, India deals, Keepa charts, BuyHatke, PriceHistory">
-  <link rel="canonical" href="{page_cfg["canonical"]}">
+  <title>{esc_title}</title>
+  <meta name="description" content="{esc_desc}">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="{esc_canon}">
+  <link rel="alternate" hreflang="en-IN" href="{esc_canon}">
+  <link rel="alternate" hreflang="x-default" href="{esc_canon}">
 
   <!-- OpenGraph / Social Sharing -->
   <meta property="og:type" content="website">
-  <meta property="og:url" content="{page_cfg["canonical"]}">
-  <meta property="og:title" content="{page_cfg["title"]}">
-  <meta property="og:description" content="{page_cfg["meta_description"]}">
+  <meta property="og:url" content="{esc_canon}">
+  <meta property="og:title" content="{esc_title}">
+  <meta property="og:description" content="{esc_desc}">
   <meta property="og:image" content="https://bharatbazaro.com/og-banner.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{page_cfg["title"]}">
-  <meta name="twitter:description" content="{page_cfg["meta_description"]}">
+  <meta name="twitter:title" content="{esc_title}">
+  <meta name="twitter:description" content="{esc_desc}">
   <meta name="twitter:image" content="https://bharatbazaro.com/og-banner.png">
 
   <!-- Favicons, Touch Icons & PWA Manifest -->
@@ -893,16 +976,17 @@ def build_head_html(page_cfg: dict, page_deals: list) -> str:
   <link rel="alternate" type="application/rss+xml" title="BharatBazaro Live Amazon India Loot Deals RSS" href="https://bharatbazaro.com/feed.xml">
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">{analytics_tags}
 
   <!-- Schema.org Structured Data -->
   {ld_json}
 
-  <!-- Fonts & Stylesheet -->
+  <!-- Non-blocking Fonts & Root-Relative Stylesheet -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="preload" as="style" href="{fonts_url}" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link href="{fonts_url}" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="/style.css">
 </head>'''
 
 
@@ -1017,7 +1101,7 @@ def render_top3_spotlight_strip(deals: List[Dict[str, Any]]) -> str:
           <div class="spotlight-ribbon">{ribbon}</div>
           <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
             <a href="{aff_url}" target="_blank" rel="sponsored nofollow noopener" style="flex-shrink:0; width:70px; height:70px; display:flex; align-items:center; justify-content:center; background:#ffffff; border-radius:8px; overflow:hidden; border:1px solid var(--border-card);">
-              <img src="{img}" alt="{title}" style="max-height:60px; max-width:60px; object-fit:contain;" loading="lazy" onerror="this.src=\'{svg_placeholder}\';">
+              <img src="{img}" alt="{title}" width="60" height="60" decoding="async" style="max-height:60px; max-width:60px; object-fit:contain;" loading="lazy" onerror="this.src=\'{svg_placeholder}\';">
             </a>
             <div style="flex:1; min-width:0;">
               <a href="{aff_url}" target="_blank" rel="sponsored nofollow noopener" style="font-size:0.86rem; font-weight:700; color:var(--text-main); text-decoration:none; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.3; margin-bottom:4px;">
@@ -1060,6 +1144,7 @@ def generate_page_html(
 ) -> str:
     """Generate complete standalone static HTML for a given page configuration."""
     html_out = base_html
+    html_out = re.sub(r'<html\s+lang=["\']en["\']', '<html lang="en-IN"', html_out, count=1)
 
     # 1. Cleanly replace the entire <head>...</head> section
     new_head = build_head_html(page_cfg, page_deals)
@@ -1232,8 +1317,8 @@ def generate_page_html(
         script_injections.append(f'<script>window.INITIAL_MAX_PRICE = {init_max_price};</script>')
 
     if script_injections:
-        injection_code = "  " + "\n  ".join(script_injections) + "\n  <script src=\"app.js\">"
-        html_out = re.sub(r'\s*<script\s+src=["\']app\.js["\']>', f'\n{injection_code}', html_out, count=1)
+        injection_code = "  " + "\n  ".join(script_injections) + '\n  <script src="/app.js">'
+        html_out = re.sub(r'\s*<script\s+src=["\']/?app\.js["\']>', f'\n{injection_code}', html_out, count=1)
 
     # 11. Inject BazarAI Chat Widget
     if 'id="bazaroAiWidget"' not in html_out:
@@ -1261,10 +1346,19 @@ def render_product_page_html(
     disc_pct = deal.get("effective_discount_pct") or deal.get("discount_pct") or 0
     savings_inr = deal.get("savings_inr") or (max(0, mrp - eff_price) if mrp > eff_price else 0)
     buy_conf = deal.get("buy_confidence") or 75
-    brand = html_lib.escape(str(deal.get("brand") or deal.get("category") or "Amazon"))
-    category = html_lib.escape(str(deal.get("category") or "Electronics & Audio"))
-    rating = deal.get("rating") or 4.3
-    review_count = deal.get("review_count") or 150
+    brand_raw = str(deal.get("brand") or deal.get("category") or "Amazon")
+    brand = html_lib.escape(brand_raw)
+    category_raw = str(deal.get("category") or "Deals")
+    category = html_lib.escape(category_raw)
+    cat_url = _category_url_for(category_raw)
+    rating = deal.get("rating")
+    review_count = deal.get("review_count")
+    rating_badge_html = (
+        f'<span style="color: #fbbf24; font-weight: 700; font-size: 0.9rem;">⭐ {rating} '
+        f'<span style="color: var(--text-muted); font-size: 0.8rem;">({int(review_count):,} reviews)</span></span>'
+        if (rating and review_count)
+        else ""
+    )
 
     from dealbot.monetizer import get_amazon_tag
     raw_aff = str(deal.get("affiliate_url") or f"https://www.amazon.in/dp/{asin}?tag={get_amazon_tag()}&linkCode=ll1")
@@ -1272,19 +1366,37 @@ def render_product_page_html(
         raw_aff = re.sub(r"ascsubtag=[^&]+", "ascsubtag=bb-seo", raw_aff)
     else:
         raw_aff += ("&" if "?" in raw_aff else "?") + "ascsubtag=bb-seo"
-    affiliate_url = html_lib.escape(raw_aff)
+    affiliate_url = html_lib.escape(raw_aff, quote=True)
 
-    image_url = html_lib.escape(str(deal.get("image_url") or f"https://m.media-amazon.com/images/P/{asin}.jpg"))
+    raw_image_url = str(deal.get("image_url") or f"https://m.media-amazon.com/images/P/{asin}.jpg")
+    image_url = html_lib.escape(raw_image_url, quote=True)
     canonical = f"https://bharatbazaro.com/deal/{asin}.html"
 
-    page_title = f"{raw_title} — ₹{eff_price:,} ({disc_pct}% OFF) Lowest Price & Keepa Price History India | BharatBazaro"
-    meta_desc = f"Buy {raw_title} at ₹{eff_price:,} (MRP ₹{mrp:,}, Save ₹{savings_inr:,}) on Amazon India. Check 90-day Keepa price history chart, BuyHatke confidence score ({buy_conf}%), and hidden on-page coupons."
+    is_placeholder = _is_placeholder_title(raw_title)
+    is_live_fresh = bool(deal.get("is_fresh", True) and not deal.get("expired") and not deal.get("price_spiked"))
+    robots_content = "noindex, follow" if (is_placeholder or deal.get("expired") or deal.get("price_spiked")) else "index, follow, max-image-preview:large"
+
+    page_title = _short_seo_title(raw_title, eff_price, disc_pct, max_len=68)
+    raw_meta = (
+        f"Check {raw_title} at ₹{eff_price:,} (MRP ₹{mrp:,}, Save ₹{savings_inr:,}) on Amazon India. "
+        f"View tracked price history, deal confidence ({buy_conf}%), and coupon steps."
+        if mrp > eff_price
+        else f"Check {raw_title} at ₹{eff_price:,} on Amazon India with tracked price history and coupon details."
+    )
+    meta_desc = raw_meta if len(raw_meta) <= 160 else raw_meta[:157].rstrip(" ,.-") + "..."
 
     keepa_chart_url = f"https://graph.keepa.com/pricehistory.png?asin={asin}&domain=in&salesrank=1&range=90"
 
-    hist_min = deal.get("historical_min") or eff_price
-    hist_avg = deal.get("historical_avg") or (int(eff_price * 1.18) if mrp <= eff_price else int((mrp + eff_price) / 2))
-    hist_max = deal.get("historical_max") or max(mrp, eff_price)
+    hist_min = deal.get("historical_min")
+    hist_avg = deal.get("historical_avg")
+    hist_min_text = f"₹{int(hist_min):,}" if hist_min else "—"
+    hist_avg_text = f"₹{int(hist_avg):,}" if hist_avg else "—"
+    wa_share_url = "https://api.whatsapp.com/send?text=" + urllib.parse.quote(
+        f"Check this deal: {raw_title} at ₹{eff_price:,} ({disc_pct}% OFF): {canonical}"
+    )
+    analytics_tags = _render_analytics_head_tags()
+    fonts_url = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
+    current_year = datetime.now(timezone.utc).year
 
     # Badges
     badges = []
@@ -1312,7 +1424,40 @@ def render_product_page_html(
           <span style="color: #34d399; font-weight: 600;">How to claim coupon: Tick <b>"{html_lib.escape(str(c_label))}"</b> checkbox on Amazon India product page before adding to cart.</span>
         </div>'''
 
-    # Structured Data (JSON-LD)
+    # Structured Data (JSON-LD — unescaped URLs/strings, no fabricated ratings, Offer only when fresh)
+    product_ld: Dict[str, Any] = {
+        "@type": "Product",
+        "@id": f"{canonical}#product",
+        "name": raw_title,
+        "image": raw_image_url,
+        "description": meta_desc,
+        "sku": asin,
+        "brand": {
+            "@type": "Brand",
+            "name": brand_raw,
+        },
+    }
+    if rating and review_count:
+        product_ld["aggregateRating"] = {
+            "@type": "AggregateRating",
+            "ratingValue": str(rating),
+            "reviewCount": str(int(review_count)),
+        }
+    if is_live_fresh and eff_price > 0:
+        product_ld["offers"] = {
+            "@type": "Offer",
+            "url": raw_aff,
+            "priceCurrency": "INR",
+            "price": str(eff_price),
+            "priceValidUntil": _dynamic_price_valid_until(),
+            "itemCondition": "https://schema.org/NewCondition",
+            "availability": "https://schema.org/InStock",
+            "seller": {
+                "@type": "Organization",
+                "name": "Amazon India",
+            },
+        }
+
     schema_data = {
         "@context": "https://schema.org",
         "@graph": [
@@ -1321,14 +1466,14 @@ def render_product_page_html(
                 "@id": "https://bharatbazaro.com/#website",
                 "url": "https://bharatbazaro.com/",
                 "name": "BharatBazaro",
-                "description": "Live Amazon India Loot Deals, Price Drop Radar & Hidden Coupon Finder"
+                "description": "Live Amazon India Deals, Price Drop Radar & Hidden Coupon Finder",
             },
             {
                 "@type": "Organization",
                 "@id": "https://bharatbazaro.com/#organization",
                 "name": "BharatBazaro",
                 "url": "https://bharatbazaro.com/",
-                "logo": "https://bharatbazaro.com/icon-512.png"
+                "logo": "https://bharatbazaro.com/icon-512.png",
             },
             {
                 "@type": "BreadcrumbList",
@@ -1338,53 +1483,24 @@ def render_product_page_html(
                         "@type": "ListItem",
                         "position": 1,
                         "name": "Home",
-                        "item": "https://bharatbazaro.com/"
+                        "item": "https://bharatbazaro.com/",
                     },
                     {
                         "@type": "ListItem",
                         "position": 2,
-                        "name": category,
-                        "item": "https://bharatbazaro.com/deals.html"
+                        "name": category_raw,
+                        "item": cat_url,
                     },
                     {
                         "@type": "ListItem",
                         "position": 3,
-                        "name": raw_title[:40],
-                        "item": canonical
-                    }
-                ]
+                        "name": raw_title[:60],
+                        "item": canonical,
+                    },
+                ],
             },
-            {
-                "@type": "Product",
-                "@id": f"{canonical}#product",
-                "name": raw_title,
-                "image": image_url,
-                "description": meta_desc,
-                "sku": asin,
-                "brand": {
-                    "@type": "Brand",
-                    "name": brand
-                },
-                "aggregateRating": {
-                    "@type": "AggregateRating",
-                    "ratingValue": str(rating),
-                    "reviewCount": str(review_count)
-                },
-                "offers": {
-                    "@type": "Offer",
-                    "url": affiliate_url,
-                    "priceCurrency": "INR",
-                    "price": str(eff_price),
-                    "priceValidUntil": "2026-12-31",
-                    "itemCondition": "https://schema.org/NewCondition",
-                    "availability": "https://schema.org/InStock",
-                    "seller": {
-                        "@type": "Organization",
-                        "name": "Amazon India"
-                    }
-                }
-            }
-        ]
+            product_ld,
+        ],
     }
     schema_json = json.dumps(schema_data, indent=2, ensure_ascii=False)
 
@@ -1392,13 +1508,16 @@ def render_product_page_html(
     related_cards_html = "\n".join(render_deal_card_html(d, idx + 3) for idx, d in enumerate(related_deals[:6]))
 
     return f'''<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en-IN" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{html_lib.escape(page_title)}</title>
   <meta name="description" content="{html_lib.escape(meta_desc)}">
+  <meta name="robots" content="{robots_content}">
   <link rel="canonical" href="{canonical}">
+  <link rel="alternate" hreflang="en-IN" href="{canonical}">
+  <link rel="alternate" hreflang="x-default" href="{canonical}">
 
   <!-- OpenGraph / Social Sharing -->
   <meta property="og:type" content="product">
@@ -1417,18 +1536,19 @@ def render_product_page_html(
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.json">
   <link rel="alternate" type="application/rss+xml" title="BharatBazaro Live Amazon India Loot Deals RSS" href="https://bharatbazaro.com/feed.xml">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#0f172a">{analytics_tags}
 
   <!-- Schema.org Product Structured Data -->
   <script type="application/ld+json">
 {schema_json}
   </script>
 
-  <!-- Google Fonts & Stylesheet -->
+  <!-- Non-blocking Google Fonts & Root-Relative Stylesheet -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../style.css">
+  <link rel="preload" as="style" href="{fonts_url}" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link href="{fonts_url}" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <!-- Header -->
@@ -1460,9 +1580,14 @@ def render_product_page_html(
   <!-- Breadcrumbs -->
   <nav class="container" style="padding: 16px 20px; font-size: 0.85rem; color: var(--text-secondary);" aria-label="Breadcrumb">
     <a href="/" style="color: var(--color-emerald-light); text-decoration: none;">Home</a> &gt;
-    <a href="/deals.html" style="color: var(--color-emerald-light); text-decoration: none;">{category}</a> &gt;
+    <a href="{cat_url}" style="color: var(--color-emerald-light); text-decoration: none;">{category}</a> &gt;
     <span style="color: var(--text-muted);">{asin}</span>
   </nav>
+
+  <!-- Above-the-fold SSR Affiliate Disclosure (ASCI & Amazon Associates compliant) -->
+  <div class="container" style="padding: 0 20px 12px; font-size: 0.8rem; color: var(--text-secondary);">
+    #ad As an Amazon Associate I earn from qualifying purchases. Prices &amp; availability may change on Amazon.in.
+  </div>
 
   <!-- Main Product Detail View -->
   <main class="container" style="padding-bottom: 60px;">
@@ -1473,7 +1598,7 @@ def render_product_page_html(
           <div style="position: absolute; top: 12px; left: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; z-index: 2;">
             {badges_html}
           </div>
-          <img src="{image_url}" alt="{title}" style="max-width: 100%; max-height: 380px; object-fit: contain; border-radius: var(--radius-md);" onload="if(this.naturalWidth<=1||this.naturalHeight<=1){{this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'200\' height=\'200\' viewBox=\'0 0 200 200\'><rect width=\'100%\' height=\'100%\' fill=\'%23f1f5f9\'/><text x=\'50%\' y=\'45%\' font-size=\'48\' text-anchor=\'middle\' dominant-baseline=\'middle\'>⚡</text><text x=\'50%\' y=\'72%\' font-size=\'13\' font-weight=\'bold\' fill=\'%2364748b\' text-anchor=\'middle\' font-family=\'sans-serif\'>Amazon Verified Deal</text></svg>';}}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'200\' height=\'200\' viewBox=\'0 0 200 200\'><rect width=\'100%\' height=\'100%\' fill=\'%23f1f5f9\'/><text x=\'50%\' y=\'45%\' font-size=\'48\' text-anchor=\'middle\' dominant-baseline=\'middle\'>⚡</text><text x=\'50%\' y=\'72%\' font-size=\'13\' font-weight=\'bold\' fill=\'%2364748b\' text-anchor=\'middle\' font-family=\'sans-serif\'>Amazon Verified Deal</text></svg>';">
+          <img src="{image_url}" alt="{title}" width="380" height="380" decoding="async" fetchpriority="high" style="max-width: 100%; max-height: 380px; object-fit: contain; border-radius: var(--radius-md);" onload="if(this.naturalWidth<=1||this.naturalHeight<=1){{this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'200\' height=\'200\' viewBox=\'0 0 200 200\'><rect width=\'100%\' height=\'100%\' fill=\'%23f1f5f9\'/><text x=\'50%\' y=\'45%\' font-size=\'48\' text-anchor=\'middle\' dominant-baseline=\'middle\'>⚡</text><text x=\'50%\' y=\'72%\' font-size=\'13\' font-weight=\'bold\' fill=\'%2364748b\' text-anchor=\'middle\' font-family=\'sans-serif\'>Amazon Verified Deal</text></svg>';}}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'200\' height=\'200\' viewBox=\'0 0 200 200\'><rect width=\'100%\' height=\'100%\' fill=\'%23f1f5f9\'/><text x=\'50%\' y=\'45%\' font-size=\'48\' text-anchor=\'middle\' dominant-baseline=\'middle\'>⚡</text><text x=\'50%\' y=\'72%\' font-size=\'13\' font-weight=\'bold\' fill=\'%2364748b\' text-anchor=\'middle\' font-family=\'sans-serif\'>Amazon Verified Deal</text></svg>';">
         </div>
         <div style="margin-top: 16px; font-size: 0.82rem; color: var(--text-muted);">
           Amazon ASIN: <code style="color: var(--color-cyan); font-family: var(--font-mono);">{asin}</code> · Brand: <b>{brand}</b>
@@ -1484,7 +1609,7 @@ def render_product_page_html(
       <div class="product-info-col">
         <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
           <span class="brand-chip">{brand}</span>
-          <span style="color: #fbbf24; font-weight: 700; font-size: 0.9rem;">⭐ {rating} <span style="color: var(--text-muted); font-size: 0.8rem;">({review_count:,} reviews)</span></span>
+          {rating_badge_html}
         </div>
 
         <h1 style="font-size: 1.6rem; font-weight: 800; line-height: 1.35; margin-bottom: 16px; color: var(--text-main);">
@@ -1523,10 +1648,10 @@ def render_product_page_html(
         <!-- Primary CTA Buttons -->
         <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 24px;">
           <a href="{affiliate_url}" target="_blank" rel="sponsored nofollow noopener" class="btn btn-primary btn-lg" style="display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.2rem; font-weight: 800; padding: 18px 24px; text-decoration: none; text-align: center; border-radius: 12px; background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);">
-            <span>🛒 Grab Diwali Deal on Amazon.in @ ₹{eff_price:,} ↗</span>
+            <span>🛒 Grab Deal on Amazon.in @ ₹{eff_price:,} ↗</span>
           </a>
           <div style="display: flex; gap: 12px; justify-content: space-between; flex-wrap: wrap;">
-            <a href="https://api.whatsapp.com/send?text={html_lib.escape(f'🔥 Unbelievable Amazon Deal! {raw_title} at ₹{eff_price:,} ({disc_pct}% OFF): {canonical}')}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="flex: 1; min-width: 160px; text-align: center; text-decoration: none; padding: 10px 16px;">
+            <a href="{html_lib.escape(wa_share_url, quote=True)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="flex: 1; min-width: 160px; text-align: center; text-decoration: none; padding: 10px 16px;">
               <span>💬 Share WhatsApp</span>
             </a>
             <a href="/" class="btn btn-outline" style="flex: 1; min-width: 160px; text-align: center; text-decoration: none; padding: 10px 16px;">
@@ -1542,10 +1667,10 @@ def render_product_page_html(
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 1.35rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">
-            📈 90-Day Amazon Price History & Keepa Verification
+            📈 Tracked Price History &amp; Keepa Verification
           </h2>
           <p style="font-size: 0.88rem; color: var(--text-secondary);">
-            Automated verification confirms whether this price drop is a genuine all-time low.
+            Compare current price against recorded sightings and external Keepa history before buying.
           </p>
         </div>
         <div style="display: flex; gap: 16px; font-family: var(--font-mono); font-size: 0.85rem;">
@@ -1555,17 +1680,17 @@ def render_product_page_html(
           </div>
           <div style="background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.3); padding: 8px 14px; border-radius: 8px;">
             <span style="color: var(--text-muted); display: block; font-size: 0.72rem;">TRACKED AVG</span>
-            <span style="color: #38bdf8; font-weight: 700;">₹{hist_avg:,}</span>
+            <span style="color: #38bdf8; font-weight: 700;">{hist_avg_text}</span>
           </div>
           <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); padding: 8px 14px; border-radius: 8px;">
             <span style="color: var(--text-muted); display: block; font-size: 0.72rem;">LOWEST RECORDED</span>
-            <span style="color: #fbbf24; font-weight: 700;">₹{hist_min:,}</span>
+            <span style="color: #fbbf24; font-weight: 700;">{hist_min_text}</span>
           </div>
         </div>
       </div>
 
       <div style="background: #ffffff; border-radius: 12px; padding: 16px; text-align: center; overflow: hidden;">
-        <img src="{keepa_chart_url}" alt="Keepa Price History Chart for {title}" style="max-width: 100%; height: auto; display: block; margin: 0 auto; border-radius: 8px;" loading="lazy">
+        <img src="{keepa_chart_url}" alt="Keepa Price History Chart for {title}" width="500" height="250" decoding="async" style="max-width: 100%; height: auto; display: block; margin: 0 auto; border-radius: 8px;" loading="lazy">
       </div>
     </section>
 
@@ -1640,11 +1765,20 @@ def render_product_page_html(
         </div>
         <div class="footer-links footer-stores" style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 12px;">
           <a href="/under-99.html" class="footer-link">⚡ ₹99 Store</a>
+          <a href="/under-199.html" class="footer-link">🪙 Under ₹199</a>
           <a href="/under-299.html" class="footer-link">🏷️ Under ₹299 Deals</a>
           <a href="/under-499.html" class="footer-link">🔥 Under ₹499 Loots</a>
           <a href="/under-999.html" class="footer-link">🎧 Under ₹999 Deals</a>
           <a href="/coupons.html" class="footer-link">🎟️ Hidden Coupons</a>
           <a href="/feed.xml" class="footer-link" target="_blank" rel="alternate" type="application/rss+xml">📡 RSS 2.0 Feed</a>
+        </div>
+        <div class="footer-links footer-legal" style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 12px;">
+          <a href="/about.html" class="footer-link">About</a>
+          <a href="/editorial-policy.html" class="footer-link">Editorial Policy</a>
+          <a href="/affiliate-disclosure.html" class="footer-link">Affiliate Disclosure</a>
+          <a href="/privacy-policy.html" class="footer-link">Privacy Policy</a>
+          <a href="/terms-of-service.html" class="footer-link">Terms of Service</a>
+          <a href="/contact.html" class="footer-link">Contact</a>
         </div>
       </div>
 
@@ -1653,7 +1787,7 @@ def render_product_page_html(
       </div>
 
       <div class="footer-bottom">
-        <p>&copy; 2026 BharatBazaro.com · Autonomous Deal Intelligence by DealDash AI · Powered by GitHub Actions 24/7</p>
+        <p>&copy; {current_year} BharatBazaro.com · Autonomous Deal Intelligence by DealDash AI</p>
       </div>
     </div>
   </footer>
@@ -1744,13 +1878,17 @@ def generate_rss_feed(deals: List[Dict[str, Any]], root_dir: Path) -> Path:
         asin = d.get("asin") or ""
         if not asin:
             continue
-        title = d.get("title") or f"Amazon Deal ({asin})"
+        title = str(d.get("title") or "").strip()
+        if d.get("has_real_title") is False or _is_placeholder_title(title):
+            continue
         eff_price = d.get("effective_price") or d.get("list_price") or 0
         mrp = d.get("mrp") or 0
         disc = d.get("effective_discount_pct") or d.get("discount_pct") or 0
         from dealbot.monetizer import get_amazon_tag
-        aff_url = d.get("affiliate_url") or f"https://www.amazon.in/dp/{asin}?tag={get_amazon_tag()}&linkCode=ll1"
-        img_url = d.get("image_url") or f"https://m.media-amazon.com/images/P/{asin}.jpg"
+        aff_url = str(d.get("affiliate_url") or f"https://www.amazon.in/dp/{asin}?tag={get_amazon_tag()}&linkCode=ll1")
+        if not aff_url:
+            continue
+        img_url = str(d.get("image_url") or f"https://m.media-amazon.com/images/P/{asin}.jpg")
         deal_url = f"https://bharatbazaro.com/deal/{asin}.html"
 
         post_epoch = d.get("updated_at") or int(time.time())
@@ -1764,8 +1902,8 @@ def generate_rss_feed(deals: List[Dict[str, Any]], root_dir: Path) -> Path:
             f"<p><strong>{html_lib.escape(title)}</strong></p>"
             f"<p>⚡ <strong>Deal Price:</strong> ₹{eff_price:,} (MRP: ₹{mrp:,}, Save {disc}% OFF)</p>"
             f"{coupon_p}"
-            f"<p><a href='{aff_url}' target='_blank' rel='sponsored nofollow noopener'>🛒 <strong>Grab Deal on Amazon.in</strong></a> | "
-            f"<a href='{deal_url}'>📈 <strong>View Keepa Chart &amp; Price History on BharatBazaro</strong></a></p>"
+            f"<p><a href='{html_lib.escape(aff_url, quote=True)}' target='_blank' rel='sponsored nofollow noopener'>🛒 <strong>Grab Deal on Amazon.in</strong></a> | "
+            f"<a href='{deal_url}'>📈 <strong>View Price History on BharatBazaro</strong></a></p>"
         )
 
         item_xml = f'''    <item>
@@ -1774,7 +1912,7 @@ def generate_rss_feed(deals: List[Dict[str, Any]], root_dir: Path) -> Path:
       <guid isPermaLink="true">{deal_url}</guid>
       <pubDate>{item_pub_date}</pubDate>
       <description><![CDATA[{description_content}]]></description>
-      <media:content url="{img_url}" medium="image" type="image/jpeg" />
+      <media:content url="{html_lib.escape(img_url, quote=True)}" medium="image" type="image/jpeg" />
     </item>'''
         items_xml.append(item_xml)
 
@@ -1802,46 +1940,71 @@ def generate_rss_feed(deals: List[Dict[str, Any]], root_dir: Path) -> Path:
     return feed_path
 
 
+def _sitemap_file_lastmod(path: Path, fallback: str) -> str:
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).strftime("%Y-%m-%d")
+    except Exception:
+        return fallback
+
+
+def _is_noindex_html(path: Path) -> bool:
+    try:
+        head = path.read_text(encoding="utf-8", errors="ignore")[:8192]
+        return bool(re.search(r'<meta[^>]+name=["\']robots["\'][^>]+noindex', head, re.I))
+    except Exception:
+        return False
+
+
 def update_sitemap_xml(root_dir: Path, deal_asins: Optional[List[str]] = None):
-    """Ensure sitemap.xml contains all core landing pages, price stores, and programmatic deal pages."""
+    """Build sitemap.xml from indexable on-disk pages using real file mtime lastmod (no noindex URLs)."""
     sitemap_path = root_dir / "sitemap.xml"
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    seen_locs: set[str] = set()
+    urls: List[tuple[str, str, str, str]] = []
 
-    urls = [
-        # 1. Home
-        ("https://bharatbazaro.com/", today, "hourly", "1.0"),
-        # 2. Category Pages
-        ("https://bharatbazaro.com/deals.html", today, "hourly", "0.9"),
-        ("https://bharatbazaro.com/mobiles.html", today, "daily", "0.9"),
-        ("https://bharatbazaro.com/electronics.html", today, "daily", "0.9"),
-        ("https://bharatbazaro.com/home.html", today, "daily", "0.9"),
-        ("https://bharatbazaro.com/fashion.html", today, "daily", "0.9"),
-        ("https://bharatbazaro.com/grocery.html", today, "daily", "0.9"),
-        ("https://bharatbazaro.com/beauty.html", today, "daily", "0.9"),
-        # 3. High-Intent Price Stores & Coupons
-        ("https://bharatbazaro.com/under-99.html", today, "daily", "0.9"),
-        ("https://bharatbazaro.com/under-299.html", today, "daily", "0.9"),
-        ("https://bharatbazaro.com/under-499.html", today, "daily", "0.9"),
-        ("https://bharatbazaro.com/under-999.html", today, "daily", "0.9"),
-        ("https://bharatbazaro.com/coupons.html", today, "hourly", "0.9"),
-        # Evergreen SEO Buying Guides
-        ("https://bharatbazaro.com/guides/best-earbuds-headphones-deals-india.html", today, "weekly", "0.8"),
-        ("https://bharatbazaro.com/guides/best-mobile-smartphone-price-drops-india.html", today, "weekly", "0.8"),
-        ("https://bharatbazaro.com/guides/best-home-kitchen-appliances-loot-deals.html", today, "weekly", "0.8"),
-        ("https://bharatbazaro.com/guides/amazon-india-hidden-coupon-price-error-tricks.html", today, "weekly", "0.8"),
-        ("https://bharatbazaro.com/guides/best-amazon-deals-under-99-299-499-india.html", today, "weekly", "0.8"),
-    ]
+    def _add(loc: str, fpath: Path, freq: str, prio: str) -> None:
+        if loc in seen_locs:
+            return
+        if fpath.exists() and _is_noindex_html(fpath):
+            return
+        seen_locs.add(loc)
+        urls.append((loc, _sitemap_file_lastmod(fpath, today) if fpath.exists() else today, freq, prio))
 
-    # 4. Programmatic Deal Pages
-    if deal_asins:
-        for asin in deal_asins:
-            if asin:
-                urls.append((f"https://bharatbazaro.com/deal/{asin}.html", today, "daily", "0.8"))
+    # 1. Core landing, category & price-store pages
+    for page_cfg in PAGE_CONFIGS:
+        fname = page_cfg["filename"]
+        prio = "1.0" if fname == "index.html" else "0.9"
+        freq = "hourly" if fname in ("index.html", "deals.html", "coupons.html") else "daily"
+        _add(page_cfg["canonical"], root_dir / fname, freq, prio)
+
+    # 2. Trust / legal pages if present on disk
+    for legal in ("about.html", "contact.html", "editorial-policy.html", "affiliate-disclosure.html", "privacy-policy.html", "terms-of-service.html"):
+        lp = root_dir / legal
+        if lp.exists():
+            _add(f"https://bharatbazaro.com/{legal}", lp, "monthly", "0.5")
+
+    # 3. Guides & brand pages present on disk (skip noindex)
+    for subdir, freq, prio in (("guides", "weekly", "0.8"), ("brand", "weekly", "0.7")):
+        sdir = root_dir / subdir
+        if sdir.exists():
+            for fp in sorted(sdir.glob("*.html")):
+                _add(f"https://bharatbazaro.com/{subdir}/{fp.name}", fp, freq, prio)
+
+    # 4. Programmatic deal pages (explicit list + any other indexable deal/*.html on disk)
+    for asin in (deal_asins or []):
+        if asin:
+            fp = root_dir / "deal" / f"{asin}.html"
+            if fp.exists():
+                _add(f"https://bharatbazaro.com/deal/{asin}.html", fp, "daily", "0.8")
+    deal_dir = root_dir / "deal"
+    if deal_dir.exists():
+        for fp in sorted(deal_dir.glob("*.html")):
+            _add(f"https://bharatbazaro.com/deal/{fp.name}", fp, "daily", "0.7")
 
     url_blocks = []
     for loc, lastmod, freq, prio in urls:
         url_blocks.append(f'''  <url>
-    <loc>{loc}</loc>
+    <loc>{html_lib.escape(loc)}</loc>
     <lastmod>{lastmod}</lastmod>
     <changefreq>{freq}</changefreq>
     <priority>{prio}</priority>
@@ -1849,11 +2012,11 @@ def update_sitemap_xml(root_dir: Path, deal_asins: Optional[List[str]] = None):
 
     xml = f'''<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-{"".join(url_blocks)}
+{chr(10).join(url_blocks)}
 </urlset>
 '''
     sitemap_path.write_text(xml, encoding="utf-8")
-    logger.info(f"Updated {sitemap_path} with {len(urls)} URLs.")
+    logger.info(f"Updated {sitemap_path} with {len(urls)} indexable URLs.")
 
 
 def pre_render_all_pages(deals: List[Dict[str, Any]], stats: Dict[str, Any], root_dir: Optional[Path] = None):
@@ -1890,17 +2053,17 @@ def pre_render_all_pages(deals: List[Dict[str, Any]], stats: Dict[str, Any], roo
     deal_dir.mkdir(parents=True, exist_ok=True)
     generated_asins = []
 
-    for idx, d in enumerate(deals[:60]):
+    for idx, d in enumerate(deals):
         asin = d.get("asin")
         if not asin:
             continue
         try:
-            # Related deals from the same category or other top deals
             related = [x for x in deals if x.get("asin") != asin]
             prod_html = render_product_page_html(d, related, stats)
             prod_dest = deal_dir / f"{asin}.html"
             prod_dest.write_text(prod_html, encoding="utf-8")
-            generated_asins.append(asin)
+            if not _is_placeholder_title(str(d.get("title") or "")) and not d.get("expired") and not d.get("price_spiked"):
+                generated_asins.append(asin)
         except Exception as e:
             logger.error(f"Failed to pre-render product page for {asin}: {e}", exc_info=True)
 

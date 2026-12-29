@@ -80,7 +80,7 @@ function buildShareCopy(deal) {
     ? rawAff
     : asin && asin.length === 10
       ? `https://www.amazon.in/dp/${asin}?tag=${encodeURIComponent(tag)}&linkCode=ll1&ascsubtag=bb-manual`
-      : "https://bharatbazaro.com/collections/loot-of-the-day.html";
+      : "https://bharatbazaro.com/deals.html";
   const page = !isNonAmazon && asin && asin.length === 10
     ? `https://bharatbazaro.com/deal/${asin}.html`
     : "https://bharatbazaro.com/";
@@ -213,10 +213,12 @@ function renderDashboard() {
     .join("");
 
   return `<!doctype html>
-<html lang="en">
+<html lang="en-IN">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="description" content="Internal DealDash affiliate revenue, queue, and feed monitoring dashboard." />
   <title>DealDash Affiliate Bot — Revenue &amp; Feed Dashboard</title>
   <style>
     :root { color-scheme: dark; }
@@ -354,13 +356,34 @@ function renderDashboard() {
 </html>`;
 }
 
+const SECURITY_HEADERS = {
+  "x-robots-tag": "noindex, nofollow, noarchive",
+  "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=()",
+  "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
+};
+
+function sendResponse(res, status, contentType, body, cacheControl = "public, s-maxage=60, stale-while-revalidate=300") {
+  res.writeHead(status, {
+    "content-type": contentType,
+    "cache-control": cacheControl,
+    ...SECURITY_HEADERS,
+  });
+  res.end(body);
+}
+
 export function handleRequest(req, res) {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
   if (url.pathname === "/healthz" || url.pathname === "/api/health") {
     const { deals, payableDeals, stats } = loadSnapshot();
-    res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-    res.end(
+    sendResponse(
+      res,
+      200,
+      "application/json; charset=utf-8",
       JSON.stringify({
         status: "healthy",
         service: "dealdash-ai-bot",
@@ -368,14 +391,17 @@ export function handleRequest(req, res) {
         payable_deals: payableDeals.length,
         last_updated_ist: stats.last_updated_ist || null,
       }),
+      "no-store",
     );
     return;
   }
 
   if (url.pathname === "/api/stats") {
     const { stats, payableDeals, plan } = loadSnapshot();
-    res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-    res.end(
+    sendResponse(
+      res,
+      200,
+      "application/json; charset=utf-8",
       JSON.stringify({
         ...stats,
         payable_deals: payableDeals.length,
@@ -387,15 +413,13 @@ export function handleRequest(req, res) {
 
   if (url.pathname === "/api/revenue-summary") {
     const { revenue } = loadSnapshot();
-    res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-    res.end(JSON.stringify(revenue));
+    sendResponse(res, 200, "application/json; charset=utf-8", JSON.stringify(revenue));
     return;
   }
 
   if (url.pathname === "/api/daily-plan") {
     const { plan } = loadSnapshot();
-    res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-    res.end(JSON.stringify(plan));
+    sendResponse(res, 200, "application/json; charset=utf-8", JSON.stringify(plan));
     return;
   }
 
@@ -406,19 +430,16 @@ export function handleRequest(req, res) {
     const filtered = category
       ? payableDeals.filter((d) => String(d.category || "").toLowerCase().includes(category))
       : payableDeals;
-    res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-    res.end(JSON.stringify(filtered.slice(0, limit)));
+    sendResponse(res, 200, "application/json; charset=utf-8", JSON.stringify(filtered.slice(0, limit)));
     return;
   }
 
   if (url.pathname === "/" || url.pathname === "/index.html") {
-    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    res.end(renderDashboard());
+    sendResponse(res, 200, "text/html; charset=utf-8", renderDashboard());
     return;
   }
 
-  res.writeHead(404, { "content-type": "application/json; charset=utf-8" });
-  res.end(JSON.stringify({ error: "Not found" }));
+  sendResponse(res, 404, "application/json; charset=utf-8", JSON.stringify({ error: "Not found" }), "no-store");
 }
 
 export default handleRequest;

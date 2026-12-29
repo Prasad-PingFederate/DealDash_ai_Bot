@@ -586,18 +586,20 @@ def deal_to_web_json(
 
     ui_category = map_ui_category(getattr(deal, "category", "") or "", deal.title or "")
 
-    # Historical price context strictly from real price_sightings (never fake all_time_low/real_drop with 0 sightings)
-    h_min, h_avg, h_max = None, None, None
+    # Historical price context strictly from multi-point real price_sightings
+    # (prevents 100% false-positive all_time_low when sighting_count == 1)
+    h_min, h_avg, h_max, s_count = None, None, None, 0
     if price_sightings:
         h_min = price_sightings.get("min_price")
         h_avg = int(round(price_sightings.get("avg_price", 0))) or None
         h_max = price_sightings.get("max_price")
+        s_count = int(price_sightings.get("sighting_count") or 0)
 
     price_ctx = getattr(deal, "price_context", None) or "normal"
     if (not price_ctx or price_ctx == "normal") and price_sightings:
-        if h_min and eff_p <= h_min:
+        if s_count >= 3 and h_min and h_max and h_min < h_max and eff_p <= h_min:
             price_ctx = "all_time_low"
-        elif h_avg and eff_p <= int(h_avg * 0.85):
+        elif s_count >= 2 and h_avg and eff_p <= int(h_avg * 0.85):
             price_ctx = "real_drop"
 
     buy_conf = getattr(deal, "buy_confidence", None)
@@ -897,7 +899,7 @@ def export_web_feed(
         sync_price_sightings_cache(conn)
         conn.row_factory = sqlite3.Row
         try:
-            cur = conn.execute("SELECT canonical_id, min_price, max_price, avg_price FROM price_sightings")
+            cur = conn.execute("SELECT canonical_id, min_price, max_price, avg_price, sighting_count FROM price_sightings")
             for row in cur.fetchall():
                 sightings[row["canonical_id"]] = dict(row)
         except sqlite3.OperationalError:

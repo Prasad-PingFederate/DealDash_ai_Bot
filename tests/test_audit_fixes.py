@@ -304,3 +304,121 @@ def test_gemini_default_and_requirements_and_cpl_helper(monkeypatch):
     req_txt = (Path(__file__).resolve().parent.parent / "dealbot" / "requirements.txt").read_text(encoding="utf-8")
     assert "requests-oauthlib" in req_txt
     assert get_cpl_payout("nonexistent") is None
+
+
+def test_seo_hardening_robots_vercel_webp_and_ssg(tmp_path, monkeypatch):
+    import json as _json
+    from dealbot.ssg_engine import (
+        PAGE_CONFIGS,
+        build_head_html,
+        filter_deals_for_page,
+        render_product_page_html,
+        update_sitemap_xml,
+    )
+
+    repo_root = Path(__file__).resolve().parent.parent
+
+    # 1. DealDashAI internal dashboard robots.txt & vercel.json noindex + security headers + cleanUrls=false
+    for rpath in (repo_root / "public" / "robots.txt", repo_root / "dealbot" / "public" / "robots.txt"):
+        rtxt = rpath.read_text(encoding="utf-8")
+        assert "Disallow: /" in rtxt
+    for vpath in (repo_root / "vercel.json", repo_root / "dealbot" / "vercel.json"):
+        vcfg = _json.loads(vpath.read_text(encoding="utf-8"))
+        assert vcfg.get("cleanUrls") is False
+        assert vcfg.get("regions") == ["bom1"]
+        hdrs = {h["key"]: h["value"] for h in vcfg["headers"][0]["headers"]}
+        assert "noindex" in hdrs["X-Robots-Tag"]
+        assert hdrs["X-Content-Type-Options"] == "nosniff"
+        assert hdrs["X-Frame-Options"] == "DENY"
+        assert "Strict-Transport-Security" in hdrs
+        assert "Content-Security-Policy" in hdrs
+        assert "Permissions-Policy" in hdrs
+        assert "s-maxage=" in hdrs["Cache-Control"]
+    srv_txt = (repo_root / "server.mjs").read_text(encoding="utf-8")
+    assert "content-security-policy" in srv_txt
+    assert "collections/loot-of-the-day.html" not in srv_txt
+    main_txt = (repo_root / "dealbot" / "main.py").read_text(encoding="utf-8")
+    assert '"Content-Security-Policy"' in main_txt
+
+    # 2. og-banner.webp exists alongside untouched og-banner.png and is smaller
+    png_p = repo_root / "og-banner.png"
+    webp_p = repo_root / "og-banner.webp"
+    assert png_p.exists() and webp_p.exists()
+    assert webp_p.stat().st_size < png_p.stat().st_size
+
+    # 3. ATL requires sighting_count >= 3 and real price range (stops 160/160 fake ATL)
+    d = Deal(
+        id="amz-B0ATLTEST1",
+        retailer="Amazon",
+        title="Sony Headset",
+        url="https://www.amazon.in/dp/B0ATLTEST1",
+        current_price="₹1,000",
+        original_price="₹2,000",
+        discount_percent=50,
+        effective_price=1000,
+    )
+    w_single = deal_to_web_json(d, score=80, price_sightings={"min_price": 1000, "max_price": 1000, "avg_price": 1000, "sighting_count": 1})
+    assert w_single["price_context"] == "normal"
+    w_real = deal_to_web_json(d, score=80, price_sightings={"min_price": 1000, "max_price": 1500, "avg_price": 1300, "sighting_count": 4})
+    assert w_real["price_context"] == "all_time_low"
+
+    # 4. SSG head: non-blocking fonts, hreflang en-IN, root-relative /style.css, env-driven GA/AW/GSV hooks
+    monkeypatch.setenv("GA_MEASUREMENT_ID", "G-TEST1234")
+    monkeypatch.setenv("GOOGLE_ADS_ID", "AW-999999")
+    monkeypatch.setenv("GOOGLE_SITE_VERIFICATION", "gsv-token")
+    head = build_head_html(PAGE_CONFIGS[0], [])
+    assert 'hreflang="en-IN"' in head
+    assert 'rel="preload" as="style"' in head
+    assert 'href="/style.css"' in head
+    assert "G-TEST1234" in head and "AW-999999" in head and "gsv-token" in head
+    assert all(len(c["title"]) <= 70 for c in PAGE_CONFIGS)
+
+    # 5. Strict pocket-store price cap (never backfills ₹2,000 onto under-99)
+    under99_cfg = next(c for c in PAGE_CONFIGS if c["filename"] == "under-99.html")
+    strict = filter_deals_for_page(under99_cfg, [
+        {"asin": "B0CHEAP001", "effective_price": 79, "title": "Cable"},
+        {"asin": "B0PRICY001", "effective_price": 2499, "title": "Headphones"},
+    ])
+    assert [x["asin"] for x in strict] == ["B0CHEAP001"]
+
+    # 6. Product page honesty: no fake 4.3/150/hist_avg/2026-12-31, accurate breadcrumb, encoded WA, upfront disclosure, legal footer
+    prod = render_product_page_html({
+        "asin": "B0PRODTEST",
+        "title": "Philips Air Fryer HD9200",
+        "category": "Home & Kitchen",
+        "brand": "Philips",
+        "effective_price": 4999,
+        "mrp": 9995,
+        "discount_pct": 50,
+        "affiliate_url": "https://www.amazon.in/dp/B0PRODTEST?tag=dammaiprasad-21&linkCode=ll1",
+        "is_fresh": True,
+    }, [], {})
+    assert 'lang="en-IN"' in prod
+    assert 'hreflang="en-IN"' in prod
+    assert 'rel="preload" as="style"' in prod
+    assert 'href="/style.css"' in prod
+    assert "https://bharatbazaro.com/home.html" in prod
+    assert "2026-12-31" not in prod
+    assert "aggregateRating" not in prod
+    assert "150 reviews" not in prod
+    assert "90-Day" not in prod
+    assert "Grab Diwali Deal" not in prod
+    assert "privacy-policy.html" in prod and "affiliate-disclosure.html" in prod
+    assert prod.index("As an Amazon Associate I earn from qualifying purchases.") < prod.index("Grab Deal on Amazon.in")
+    assert "api.whatsapp.com/send?text=Check%20this%20deal" in prod
+    # Placeholder title must be noindex, follow and omit Offers if stale
+    stale_ph = render_product_page_html({"asin": "B0PLACEHLD", "title": "Amazon Deal B0PLACEHLD", "effective_price": 500, "is_fresh": False}, [], {})
+    assert "noindex, follow" in stale_ph
+    assert '"@type": "Offer"' not in stale_ph
+
+    # 7. Sitemap skips noindex files and includes trust + real deal pages with real mtime
+    (tmp_path / "deal").mkdir()
+    (tmp_path / "privacy-policy.html").write_text("<html><body>Privacy</body></html>", encoding="utf-8")
+    (tmp_path / "deal" / "B0INDEX123.html").write_text("<html><head><meta name='robots' content='index, follow'></head></html>", encoding="utf-8")
+    (tmp_path / "deal" / "B0NOIDX123.html").write_text("<html><head><meta name='robots' content='noindex, follow'></head></html>", encoding="utf-8")
+    update_sitemap_xml(tmp_path, ["B0INDEX123", "B0NOIDX123"])
+    sm = (tmp_path / "sitemap.xml").read_text(encoding="utf-8")
+    assert "privacy-policy.html" in sm
+    assert "B0INDEX123.html" in sm
+    assert "B0NOIDX123.html" not in sm
+    assert "under-199.html" in sm
