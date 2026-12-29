@@ -386,7 +386,7 @@ class AICopywriter:
         gen_config = {
             "temperature": 0.2 if response_json else 0.3,
             "maxOutputTokens": 1024,
-            "thinkingConfig": {"thinkingBudget": 0},
+            "thinkingConfig": {"thinkingLevel": "minimal"},
         }
         if response_json:
             gen_config["responseMimeType"] = "application/json"
@@ -452,22 +452,22 @@ class AICopywriter:
 
         sys_msg = system_prompt or "You are a concise deals editor. Reply with only what was asked."
         
-        # Multi-model fallback sequence for OpenRouter
+        # Multi-model fallback sequence using live OpenRouter :free routes
+        # OpenRouter enforces max 3 entries in `models` (HTTP 400 if > 3)
         candidate_models = []
         for m in [
             self.hermes_model,
-            "google/gemma-3-27b-it:free",
-            "nousresearch/hermes-3-llama-3.1-405b:free",
-            "meta-llama/llama-3.3-70b-instruct:free",
+            "google/gemma-4-31b-it:free",
+            "nvidia/nemotron-3.5-lightning:free",
             "openrouter/free",
         ]:
             if m and m not in candidate_models:
                 candidate_models.append(m)
+        fallback_array = candidate_models[:3]
 
         for model_name in candidate_models:
-            payload = {
+            base_payload = {
                 "model": model_name,
-                "models": candidate_models,  # OpenRouter multi-model fallback array
                 "messages": [
                     {"role": "system", "content": sys_msg},
                     {"role": "user", "content": prompt},
@@ -475,40 +475,54 @@ class AICopywriter:
                 "temperature": 0.3,
                 "max_tokens": 1000,
             }
-            if "gemma" in model_name.lower():
-                payload["reasoning"] = {"effort": "none", "exclude": True}
+            payload_variants = [base_payload]
+            if model_name in fallback_array:
+                primary_payload = dict(base_payload)
+                primary_payload["models"] = fallback_array
+                if "gemma" in model_name.lower():
+                    primary_payload["reasoning"] = {"effort": "none", "exclude": True}
+                payload_variants = [primary_payload, base_payload]
 
-            try:
-                resp = requests.post(
-                    self.hermes_endpoint,
-                    headers=headers,
-                    json=payload,
-                    timeout=self.timeout,
-                )
-                if resp.status_code == 200:
-                    data = resp.json()
-                    choices = data.get("choices", [])
-                    if choices:
-                        out = choices[0].get("message", {}).get("content", "").strip()
-                        if out:
-                            logger.info(f"OpenRouter answered successfully via model: {model_name}")
-                            return out
-                elif resp.status_code in (429, 404, 500, 502, 503, 504):
-                    logger.warning(
-                        f"OpenRouter model {model_name} failed ({resp.status_code}), attempting next fallback model..."
+            for payload in payload_variants:
+                try:
+                    resp = requests.post(
+                        self.hermes_endpoint,
+                        headers=headers,
+                        json=payload,
+                        timeout=self.timeout,
                     )
-                    continue
-                else:
-                    logger.warning(f"OpenRouter API returned status {resp.status_code}: {resp.text[:200]}")
-            except requests.Timeout:
-                logger.warning(f"OpenRouter model {model_name} timed out, trying next fallback model...")
-                continue
-            except requests.RequestException as e:
-                logger.warning(f"OpenRouter request error on {model_name}: {e}")
-                continue
-            except Exception as e:
-                logger.error(f"Unexpected error on {model_name}: {e}")
-                continue
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        choices = data.get("choices", [])
+                        if choices:
+                            out = choices[0].get("message", {}).get("content", "").strip()
+                            if out:
+                                logger.info(f"OpenRouter answered successfully via model: {model_name}")
+                                return out
+                        break
+                    elif resp.status_code == 400 and payload is not base_payload:
+                        logger.info(
+                            "OpenRouter model %s rejected extended payload (400), retrying minimal payload.",
+                            model_name,
+                        )
+                        continue
+                    elif resp.status_code in (400, 429, 404, 500, 502, 503, 504):
+                        logger.warning(
+                            f"OpenRouter model {model_name} failed ({resp.status_code}), attempting next fallback model..."
+                        )
+                        break
+                    else:
+                        logger.warning(f"OpenRouter API returned status {resp.status_code}: {resp.text[:200]}")
+                        break
+                except requests.Timeout:
+                    logger.warning(f"OpenRouter model {model_name} timed out, trying next fallback model...")
+                    break
+                except requests.RequestException as e:
+                    logger.warning(f"OpenRouter request error on {model_name}: {e}")
+                    break
+                except Exception as e:
+                    logger.error(f"Unexpected error on {model_name}: {e}")
+                    break
 
         return None
 
