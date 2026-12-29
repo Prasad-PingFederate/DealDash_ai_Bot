@@ -142,6 +142,7 @@ def test_expired_edit_fails_closed():
 
 def test_telegram_send_and_admin_note_fail_closed(monkeypatch):
     deal = _deal()
+    deal.price_verified = True
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
     monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
     ok, msg_id, caption = send_telegram_deal(deal, dry_run=False)

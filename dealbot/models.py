@@ -1,7 +1,12 @@
+import copy
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Optional
+
+# "Rs.599 @ Amazon" at the end of a feed title: a price nobody checked.
+_TITLE_PRICE_RE = re.compile(r"\s*(?:@|at|for|just|only)?\s*(?:₹|\brs\.?)\s*\d[\d,]*(?:\s*/-)?(?:\s*(?:@|on|at|-)\s*\w+)?\s*$", re.IGNORECASE)
+
 
 def parse_rupees(value: Optional[str]) -> Optional[int]:
     """Pull a rupee amount out of strings like '₹1,499' or 'Rs. 799'."""
@@ -36,6 +41,8 @@ class Deal:
     bank_offer: Optional[str] = None
     price_note: Optional[str] = None
     checked: bool = False
+    # True only when current_price was read from the live Amazon page.
+    price_verified: bool = False
     canonical_product_id: Optional[str] = None
     is_further_price_drop: bool = False
     rating: Optional[float] = None
@@ -80,6 +87,19 @@ class Deal:
         if price is None or mrp is None or mrp <= price:
             return None
         return mrp - price
+
+    def without_price(self) -> "Deal":
+        """Copy with no price, discount, coupon or saving. Used to post a deal whose price is not confirmed."""
+        plain = copy.copy(self)
+        for name in ("current_price", "original_price", "discount_percent", "effective_price", "effective_discount_pct",
+                     "coupon_code", "coupon_discount", "coupon_text", "promo_code", "bank_offer", "bank_discount_amount",
+                     "price_note", "price_trend_text", "price_context", "buy_confidence"):
+            setattr(plain, name, None)
+        plain.extra_offers = []
+        plain.checked = plain.is_loot = plain.is_further_price_drop = False
+        plain._cached_ai_copy = None
+        plain.title = _TITLE_PRICE_RE.sub("", self.title or "").strip() or self.title
+        return plain
 
     def is_expired(self) -> bool:
         if not self.expires_at:

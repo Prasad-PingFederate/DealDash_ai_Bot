@@ -245,6 +245,7 @@ def test_dual_price_verification_inline_keyboard(monkeypatch):
         url="https://www.amazon.in/dp/B0BS1QCFHX?tag=dammaiprasad-21",
         current_price="₹29,999",
         discount_percent=25,
+        price_verified=True,
     )
 
     mock_resp = MagicMock()
@@ -297,6 +298,7 @@ def test_nightly_top5_live_deals_digest(tmp_path, monkeypatch):
             discount=20 + i * 5,
             agent_score=70 + i,
             canonical_product_id=f"amazon:B00000000{i}",
+            price_verified=True,
         )
     # Mark deal 1 as expired
     store.mark_expired("amz-B000000001")

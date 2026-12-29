@@ -313,6 +313,7 @@ def test_loot_deal_caption_and_viral_share_button(monkeypatch):
         original_price="₹29,999",
         discount_percent=35,
         is_loot=True,
+        price_verified=True,
     )
 
     # 1. Header formatting

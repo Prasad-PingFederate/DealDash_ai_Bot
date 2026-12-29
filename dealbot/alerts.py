@@ -22,6 +22,7 @@ import logging
 import os
 import re
 import sqlite3
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
@@ -381,8 +382,11 @@ def handle_start_command(
                         elif "?" in m_url:
                             m_url += f"&ascsubtag={onboard_subid}"
 
-                        lines.append(f"{idx}. <a href=\"{html.escape(m_url, quote=True)}\"><b>{html.escape(d_title)}</b></a> — <b>₹{d_price:,}</b> ({d_disc}% OFF)")
-                        buttons.append([{"text": f"🛒 Buy {d_title[:24]} @ ₹{d_price:,}", "url": m_url}])
+                        # Show the price only when it was read on Amazon in the last 24 hours.
+                        confirmed = d_price > 0 and time.time() - float(d.get("price_verified_at_epoch") or 0) < 86400
+                        price_txt = f"<b>₹{d_price:,}</b> ({d_disc}% OFF)" if confirmed else "check price on Amazon"
+                        lines.append(f"{idx}. <a href=\"{html.escape(m_url, quote=True)}\"><b>{html.escape(d_title)}</b></a> — {price_txt}")
+                        buttons.append([{"text": f"🛒 Buy {d_title[:24]} @ ₹{d_price:,}" if confirmed else f"🛒 {d_title[:30]}: check price", "url": m_url}])
 
                 lines.append(f"\n🌐 <a href=\"https://bharatbazaro.com/{category}.html\"><b>Browse All {category.title()} Deals on BharatBazaro →</b></a>")
                 lines.append("<i>#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases. Prices and availability are subject to change.</i>")

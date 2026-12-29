@@ -100,10 +100,10 @@ def test_is_posted_coupon_effective_price_prevents_false_drop_repost(tmp_path):
         effective_price=1599,
     )
 
-    # Check that SQLite stored 1599 as the baseline price
+    # 1599 is the baseline for repeat posts; the page price stays 1999 so the coupon is not taken off twice
     with store._connect() as conn:
-        row = conn.execute("SELECT price FROM posted_deals WHERE deal_id = ?", (deal_id,)).fetchone()
-        assert row[0] == 1599
+        row = conn.execute("SELECT posted_price, price FROM posted_deals WHERE deal_id = ?", (deal_id,)).fetchone()
+        assert tuple(row) == (1599, 1999)
 
     # Cycle 2 sees the same ASIN on another feed at ₹1,599 (post-coupon price)
     # This must NOT trigger a further price drop re-post!

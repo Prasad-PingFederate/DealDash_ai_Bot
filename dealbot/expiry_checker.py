@@ -150,6 +150,26 @@ def strip_affiliate_tracking_for_fetch(url: str) -> str:
         return raw
 
 
+_PRICE_BLOCK_RE = re.compile(
+    r'id="(?:corePriceDisplay_desktop_feature_div|corePriceDisplay_mobile_feature_div|apex_desktop|corePrice_feature_div)"'
+)
+
+
+def product_price_html(text: str) -> str:
+    """The part of an Amazon page that holds this product's own price.
+
+    Sponsored products use the same price tags. Without the product's price block, the page
+    is only trusted when it shows one single price.
+    """
+    block = _PRICE_BLOCK_RE.search(text or "")
+    if block:
+        part = text[block.start():block.start() + 8000]
+        next_block = re.search(r'id="(?!corePrice|apex)\w+_feature_div"', part)
+        return part[:next_block.start()] if next_block else part
+    prices = set(re.findall(r'class="a-price-whole"[^>]*>([\d,]+)', text or ""))
+    return text if len(prices) <= 1 else ""
+
+
 def inspect_stock(url: str, timeout: int = 8) -> str:
     """
     Return in_stock, out_of_stock, or unknown.
@@ -455,6 +475,7 @@ def enrich_amazon_deal(url: str, timeout: int = 8) -> dict:
 
         # 1. Live Price
         from dealbot.models import parse_rupees
+        price_html = product_price_html(text)
         price_patterns = [
             r'class="a-price-whole"[^>]*>([\d,]+)',
             r'class="priceToPay"[^>]*>.*?class="a-offscreen"[^>]*>₹?\s*([\d,]+(?:\.\d+)?)',
@@ -464,7 +485,7 @@ def enrich_amazon_deal(url: str, timeout: int = 8) -> dict:
             r'id="priceblock_ourprice"[^>]*>₹?\s*([\d,]+(?:\.\d+)?)',
         ]
         for pattern in price_patterns:
-            m = re.search(pattern, text, re.IGNORECASE | re.DOTALL)
+            m = re.search(pattern, price_html, re.IGNORECASE | re.DOTALL)
             if m:
                 p = parse_rupees(m.group(1))
                 if p and p > 0:
@@ -473,16 +494,17 @@ def enrich_amazon_deal(url: str, timeout: int = 8) -> dict:
 
         # 2. MRP / Original Price
         mrp_patterns = [
+            r'M\.R\.P\.?:.*?class="a-offscreen"[^>]*>₹?\s*([\d,]+(?:\.\d+)?)',
             r'class="basisPrice"[^>]*>.*?class="a-offscreen"[^>]*>₹?\s*([\d,]+(?:\.\d+)?)',
             r'class="a-price a-text-price"[^>]*>.*?class="a-offscreen"[^>]*>₹?\s*([\d,]+(?:\.\d+)?)',
             r'id="corePriceDisplay_desktop_feature_div".*?class="a-text-price"[^>]*>.*?class="a-offscreen"[^>]*>₹?\s*([\d,]+(?:\.\d+)?)',
-            r'M\.R\.P\.:.*?class="a-offscreen"[^>]*>₹?\s*([\d,]+(?:\.\d+)?)',
         ]
         for pattern in mrp_patterns:
-            m = re.search(pattern, text, re.IGNORECASE | re.DOTALL)
+            m = re.search(pattern, price_html, re.IGNORECASE | re.DOTALL)
             if m:
                 p = parse_rupees(m.group(1))
-                if p and p > 0:
+                # A smaller amount here is the unit price ("₹349.80 / count"), not the MRP
+                if p and p >= (result["live_price"] or 1):
                     result["mrp"] = p
                     break
 
@@ -755,7 +777,8 @@ def reverify_active_deals(
 ) -> dict:
     """Re-verify active Amazon deals in StateStore using clean tag-free URLs (zero affiliate self-clicks).
 
-    Updates last_verified_at for live deals and flags confirmed OOS / >=25% price spikes.
+    Saves the live price with its check time and flags confirmed OOS / >=25% price spikes.
+    A page that shows no price (blocked, captcha) counts as "unknown", never as checked.
     """
     summary = {"checked": 0, "live": 0, "expired": 0, "spiked": 0, "unknown": 0}
     if store is None or not hasattr(store, "get_recent_active_deals"):
@@ -804,6 +827,7 @@ def reverify_active_deals(
             if hasattr(store, "reset_oos_count"):
                 store.reset_oos_count(deal_id)
             live_price = enrichment.get("effective_price") or enrichment.get("live_price")
+            price_saved = store.save_live_price(deal_id, enrichment) if hasattr(store, "save_live_price") else bool(live_price)
             if live_price and posted_price and posted_price > 0 and live_price >= int(posted_price * 1.25):
                 spikes = store.increment_spike_count(deal_id) if hasattr(store, "increment_spike_count") else 2
                 if spikes >= 2:
@@ -814,11 +838,11 @@ def reverify_active_deals(
                     summary["spiked"] += 1
                     continue
             else:
-                if hasattr(store, "reset_spike_count"):
+                if live_price and hasattr(store, "reset_spike_count"):
                     store.reset_spike_count(deal_id)
                 if hasattr(store, "touch_checked"):
                     store.touch_checked(deal_id)
-                summary["live"] += 1
+                summary["live" if price_saved else "unknown"] += 1
         else:
             if hasattr(store, "touch_checked"):
                 store.touch_checked(deal_id)

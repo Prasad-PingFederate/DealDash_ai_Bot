@@ -139,6 +139,7 @@ def test_telegram_broken_image_fallback(monkeypatch):
         url="https://www.amazon.in/dp/B0BS1QCFHX",
         current_price="₹1,499",
         image_url="https://broken-image.com/notfound.jpg",
+        price_verified=True,
     )
 
     photo_fail = MagicMock()
