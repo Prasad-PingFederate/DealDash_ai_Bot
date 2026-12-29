@@ -1,7 +1,20 @@
 {
-  "generated_at_ist": "2026-12-29 17:10 IST",
-  "generated_at_epoch": 1798544457,
+  "generated_at_ist": "2026-12-29 18:15 IST",
+  "generated_at_epoch": 1798548316,
   "top_loot_summary": [
+    {
+      "asin": "B08C1Q1W5X",
+      "title": "Crompton Arno Neo 15-Litre Storage Water Heater Geyser (5-Star Rated)",
+      "effective_price": 5499,
+      "mrp": 9800,
+      "discount_pct": 44,
+      "savings_inr": 4301,
+      "brand": "Crompton",
+      "category": "Home & Kitchen",
+      "affiliate_url": "https://www.amazon.in/dp/B08C1Q1W5X?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+      "deal_url": "https://bharatbazaro.com/deal/B08C1Q1W5X.html",
+      "coupon_text": null
+    },
     {
       "asin": "B0BBWH1R8H",
       "title": "Kingston NV2 1TB M.2 2280 NVMe Internal SSD (PCIe 4.0 Gen 4x4)",
@@ -53,19 +66,6 @@
       "affiliate_url": "https://www.amazon.in/dp/B08HN6PCDJ?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
       "deal_url": "https://bharatbazaro.com/deal/B08HN6PCDJ.html",
       "coupon_text": null
-    },
-    {
-      "asin": "B0B25L78CD",
-      "title": "Crucial P3 1TB PCIe 3.0 3D NAND NVMe M.2 SSD up to 3500MB/s",
-      "effective_price": 5299,
-      "mrp": 11000,
-      "discount_pct": 52,
-      "savings_inr": 5701,
-      "brand": "Crucial",
-      "category": "Laptops & Computing",
-      "affiliate_url": "https://www.amazon.in/dp/B0B25L78CD?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-      "deal_url": "https://bharatbazaro.com/deal/B0B25L78CD.html",
-      "coupon_text": null
     }
   ],
   "best_coupon_deal": null,
@@ -110,66 +110,66 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1798544206,
-    "last_verified_at_epoch": 1798544206,
-    "last_verified_at_ist": "2026-12-29 17:06 IST",
-    "age_hours": 0.1,
+    "posted_at_epoch": 1798544457,
+    "last_verified_at_epoch": 1798544457,
+    "last_verified_at_ist": "2026-12-29 17:10 IST",
+    "age_hours": 1.1,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1798544206,
-    "updated_at_ist": "2026-12-29 17:06 IST"
+    "updated_at": 1798544457,
+    "updated_at_ist": "2026-12-29 17:10 IST"
   },
   "best_tier1_deal": {
-    "id": "amazon:B008A2796H",
-    "asin": "B008A2796H",
-    "title": "Dettol Liquid Disinfectant Cleaner for Laundry & Personal Care, 1 Litre (Pack of 2)",
-    "brand": "Dettol",
+    "id": "amazon:B09WDP4MMK",
+    "asin": "B09WDP4MMK",
+    "title": "Samsung 24-inch FHD Flat IPS Monitor (75Hz, AMD FreeSync, Borderless Design)",
+    "brand": "Samsung",
     "brand_tier": "tier1",
-    "category": "Personal Care & Grocery",
-    "image_url": "https://m.media-amazon.com/images/P/B008A2796H.jpg",
-    "affiliate_url": "https://www.amazon.in/dp/B008A2796H?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-    "mrp": 618,
-    "list_price": 349,
-    "effective_price": 349,
+    "category": "Laptops & Computing",
+    "image_url": "https://m.media-amazon.com/images/P/B09WDP4MMK.jpg",
+    "affiliate_url": "https://www.amazon.in/dp/B09WDP4MMK?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+    "mrp": 16100,
+    "list_price": 7999,
+    "effective_price": 7999,
     "coupon_discount": null,
     "coupon_text": null,
     "promo_code": null,
     "bank_offer": null,
-    "discount_pct": 44,
-    "effective_discount_pct": 44,
-    "savings_inr": 269,
-    "rating": 4.5,
-    "review_count": 58000,
+    "discount_pct": 50,
+    "effective_discount_pct": 50,
+    "savings_inr": 8101,
+    "rating": 4.3,
+    "review_count": 12800,
     "score": 75,
     "buy_confidence": 99,
     "price_context": "normal",
-    "historical_min": 349,
-    "historical_avg": 349,
-    "historical_max": 349,
+    "historical_min": 7999,
+    "historical_avg": 7999,
+    "historical_max": 7999,
     "is_loot": false,
     "is_diwali_steal": false,
-    "is_cookie_magnet": true,
-    "is_daily_essential": true,
+    "is_cookie_magnet": false,
+    "is_daily_essential": false,
     "is_further_drop": false,
     "source_count": 1,
     "extra_offers": [],
     "claim_steps": [
       "🛒 Click 'Grab Deal' to open the official Amazon India product page.",
-      "🎉 Complete checkout at the effective deal price of ₹349!"
+      "🎉 Complete checkout at the effective deal price of ₹7,999!"
     ],
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1798544448,
-    "last_verified_at_epoch": 1798544448,
-    "last_verified_at_ist": "2026-12-29 17:10 IST",
+    "posted_at_epoch": 1798548309,
+    "last_verified_at_epoch": 1798548309,
+    "last_verified_at_ist": "2026-12-29 18:15 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1798544448,
-    "updated_at_ist": "2026-12-29 17:10 IST"
+    "updated_at": 1798548309,
+    "updated_at_ist": "2026-12-29 18:15 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -180,18 +180,18 @@
       "deal_url": "https://bharatbazaro.com/deal/B0C46DW3KH.html"
     },
     "electronics": {
-      "asin": "B0CGM17GYC",
-      "title": "GoPro HERO12 Black Waterproof Action Camera with Front LCD and Touch Screen",
-      "effective_price": 34990,
-      "discount_pct": 22,
-      "deal_url": "https://bharatbazaro.com/deal/B0CGM17GYC.html"
+      "asin": "B09WDP4MMK",
+      "title": "Samsung 24-inch FHD Flat IPS Monitor (75Hz, AMD FreeSync, Borderless Design)",
+      "effective_price": 7999,
+      "discount_pct": 50,
+      "deal_url": "https://bharatbazaro.com/deal/B09WDP4MMK.html"
     },
     "home": {
-      "asin": "B00W7D765E",
-      "title": "Wonderchef Nutri-blend 400W Mixer Grinder Blender with 2 Unbreakable Jars",
-      "effective_price": 2399,
-      "discount_pct": 52,
-      "deal_url": "https://bharatbazaro.com/deal/B00W7D765E.html"
+      "asin": "B002MPPTB8",
+      "title": "Hawkins Futura Hard Anodised Pressure Cooker 3 Litre with Induction Base",
+      "effective_price": 2499,
+      "discount_pct": 25,
+      "deal_url": "https://bharatbazaro.com/deal/B002MPPTB8.html"
     },
     "fashion": {
       "asin": "B0B8NTZ24L",
@@ -201,17 +201,17 @@
       "deal_url": "https://bharatbazaro.com/deal/B0B8NTZ24L.html"
     },
     "grocery": {
-      "asin": "B008A2796H",
-      "title": "Dettol Liquid Disinfectant Cleaner for Laundry & Personal Care, 1 Litre (Pack of 2)",
-      "effective_price": 349,
-      "discount_pct": 44,
-      "deal_url": "https://bharatbazaro.com/deal/B008A2796H.html"
+      "asin": "B08WRBG3XX",
+      "title": "Tata Sampann 100% Pure Whole Cashews (Kaju) 500g Value Pack",
+      "effective_price": 449,
+      "discount_pct": 40,
+      "deal_url": "https://bharatbazaro.com/deal/B08WRBG3XX.html"
     }
   },
   "market_stats": {
-    "total_deals": 161,
-    "loot_count": 11,
+    "total_deals": 158,
+    "loot_count": 10,
     "max_discount_pct": 89,
-    "total_savings_inr": 518363
+    "total_savings_inr": 505112
   }
 }
