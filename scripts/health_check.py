@@ -65,6 +65,14 @@ def run_check_gemini() -> Dict[str, Any]:
     start = time.perf_counter()
     try:
         resp = requests.post(url, json=payload, timeout=12)
+        used_fallback = False
+        if resp.status_code == 400:
+            fallback_payload = {
+                "contents": payload["contents"],
+                "generationConfig": {"temperature": 0.1, "maxOutputTokens": 256},
+            }
+            resp = requests.post(url, json=fallback_payload, timeout=12)
+            used_fallback = True
         latency_ms = int((time.perf_counter() - start) * 1000)
         if resp.status_code == 200:
             return {
@@ -72,7 +80,7 @@ def run_check_gemini() -> Dict[str, Any]:
                 "status": "ok",
                 "model": model,
                 "latency_ms": latency_ms,
-                "detail": "HTTP 200 OK (Thinking tokens disabled)",
+                "detail": "HTTP 200 OK (fallback without thinkingConfig)" if used_fallback else "HTTP 200 OK (Thinking tokens disabled)",
             }
         elif resp.status_code == 429:
             return {
