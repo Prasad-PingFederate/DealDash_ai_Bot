@@ -296,7 +296,7 @@ def extract_asin(deal_or_url: Union[str, Deal]) -> Optional[str]:
 
 
 def strip_title_prefixes(title: str) -> str:
-    """Strip leading brackets [ICICI CC], (Offer), emojis, and promo prefixes."""
+    """Strip leading brackets [ICICI CC], (Offer), emojis, promo prefixes, and trailing @ Store clutter."""
     if not title:
         return ""
     t = title.strip()
@@ -308,8 +308,11 @@ def strip_title_prefixes(title: str) -> str:
             break
     # Strip leading emoji or non-alphanumeric punctuation (except opening brackets)
     t = re.sub(r"^[^\w\[\(\{]+", "", t).strip()
-    # Strip prefixes like "Deal:", "Loot:", "Hot Deal -", etc.
-    t = re.sub(r"^(?:deal|loot|hot\s+deal|steal\s+deal|special\s+deal|offer)\s*[:\-]\s*", "", t, flags=re.IGNORECASE).strip()
+    # Strip prefixes like "Deal:", "Loot:", "Loot Alert:", "Hot Deal -", etc.
+    t = re.sub(r"^(?:loot\s+alert|flash\s+deal|steal\s+deal|hot\s+deal|special\s+deal|deal|loot|offer)\s*[:\-]\s*", "", t, flags=re.IGNORECASE).strip()
+    # Strip trailing forum price/retailer clutter like "Rs. 599 @ Amazon" or "@ Flipkart"
+    t = re.sub(r"\s*(?:Rs\.?|₹)\s*[\d,]+(?:\s*(?:-|@|on)\s*[A-Za-z]+)?$", "", t, flags=re.IGNORECASE).strip()
+    t = re.sub(r"\s*(?:-|@)\s*(Amazon(?:\.in)?|Flipkart|Myntra|Ajio|Tata\s*CLiQ)$", "", t, flags=re.IGNORECASE).strip()
     return t
 
 
@@ -330,7 +333,7 @@ def detect_brand(title: str) -> Optional[str]:
     raw_words = clean.split()
     words = []
     for w in raw_words:
-        cw = w.strip(" ,-:()[]{}\"'`")
+        cw = w.strip(" ,-:()[]{}\"'`!")
         if cw:
             words.append(cw)
     if not words:
@@ -348,6 +351,15 @@ def detect_brand(title: str) -> Optional[str]:
         "wd": "WD",
         "dji": "DJI",
         "boat": "boAt",
+        "mi": "Mi",
+        "tp-link": "TP-Link",
+        "tplink": "TP-Link",
+        "kellogg's": "Kellogg's",
+        "kelloggs": "Kellogg's",
+        "scotch-brite": "Scotch-Brite",
+        "scotch brite": "Scotch-Brite",
+        "ao smith": "AO Smith",
+        "v-guard": "V-Guard",
         "u.s. polo": "U.S. Polo",
         "us polo": "U.S. Polo",
     }
@@ -483,6 +495,8 @@ def map_ui_category(deal_category: str, title: str) -> str:
         return "Audio & Headphones"
     if c in ("computers", "laptops", "laptop") or any(re.search(r"\b" + re.escape(w) + r"\b", t) for w in ("laptop", "laptops", "macbook", "pc", "desktop", "monitor", "monitors", "keyboard", "mouse", "ssd", "ram", "hard drive", "processor", "gpu", "printer", "chromebook", "nvme")):
         return "Laptops & Computing"
+    if c in ("electronics", "smart home") or any(re.search(r"\b" + re.escape(w) + r"\b", t) for w in ("security camera", "ip camera", "wifi camera", "wi-fi camera", "cctv", "smart bulb", "smart led bulb", "smart plug", "wifi router", "wi-fi router", "router")):
+        return "Electronics & Audio"
     if c in ("home", "kitchen", "appliances") or any(re.search(r"\b" + re.escape(w) + r"\b", t) for w in ("cooker", "fryer", "air fryer", "pan", "bottle", "purifier", "vacuum", "mixer", "grinder", "kitchen", "kettle", "bedsheet", "curtain", "furniture", "appliance", "blender", "iron", "toaster", "lunch box", "geyser", "induction", "chimney")):
         return "Home & Kitchen"
     if c == "fashion" or any(re.search(r"\b" + re.escape(w) + r"\b", t) for w in ("shirt", "t-shirt", "tshirt", "shoe", "shoes", "sneaker", "sneakers", "jeans", "saree", "kurta", "jacket", "sandals", "wallet", "backpack", "watch", "watches", "sling bag", "toiletry bag", "dress")):
@@ -589,11 +603,21 @@ def deal_to_web_json(
     # Historical price context strictly from multi-point real price_sightings
     # (prevents 100% false-positive all_time_low when sighting_count == 1)
     h_min, h_avg, h_max, s_count = None, None, None, 0
+    first_seen_at, last_seen_at, tracked_days = None, None, 0
     if price_sightings:
         h_min = price_sightings.get("min_price")
         h_avg = int(round(price_sightings.get("avg_price", 0))) or None
         h_max = price_sightings.get("max_price")
         s_count = int(price_sightings.get("sighting_count") or 0)
+        first_seen_at = price_sightings.get("first_seen_at")
+        last_seen_at = price_sightings.get("last_seen_at")
+        if s_count > 0:
+            if first_seen_at and last_seen_at:
+                f_ep = parse_posted_epoch(first_seen_at)
+                l_ep = parse_posted_epoch(last_seen_at)
+                tracked_days = max(1, int(max(0, l_ep - f_ep) // 86400) + 1)
+            else:
+                tracked_days = 1
 
     price_ctx = getattr(deal, "price_context", None) or "normal"
     if (not price_ctx or price_ctx == "normal") and price_sightings:
@@ -601,6 +625,16 @@ def deal_to_web_json(
             price_ctx = "all_time_low"
         elif s_count >= 2 and h_avg and eff_p <= int(h_avg * 0.85):
             price_ctx = "real_drop"
+
+    # Honest MRP verification flag (never marks provisional/Reddit/outlier MRPs verified)
+    mrp_verified = bool(
+        mrp
+        and eff_p
+        and mrp > eff_p
+        and (eff_disc_pct or 0) <= 90
+        and not str(deal.id or "").startswith("amz-reddit-")
+        and not getattr(deal, "_provisional_mrp", False)
+    )
 
     buy_conf = getattr(deal, "buy_confidence", None)
     if not buy_conf:
@@ -683,13 +717,16 @@ def deal_to_web_json(
         else:
             image_url = image_url or f"https://m.media-amazon.com/images/P/{asin}.jpg"
 
-    resolved_title = deal.title or "Amazon Special Deal"
+    resolved_title = strip_title_prefixes(deal.title or "") or deal.title or "Amazon Special Deal"
     if not resolved_title or resolved_title.startswith("Amazon Deal") or resolved_title.startswith("Trending Amazon Deal"):
         if img_cache and asin in img_cache and img_cache[asin].get("title"):
-            resolved_title = img_cache[asin]["title"]
+            resolved_title = strip_title_prefixes(img_cache[asin]["title"]) or img_cache[asin]["title"]
+
+    item_id = f"amazon:{asin}" if deal_store == "amazon" else str(deal.id or f"{deal_store}:{asin}")
 
     return {
-        "id": f"amazon:{asin}",
+        "id": item_id,
+        "store": deal_store,
         "asin": asin,
         "title": html.unescape(resolved_title).strip(),
         "brand": brand,
@@ -698,6 +735,7 @@ def deal_to_web_json(
         "image_url": image_url,
         "affiliate_url": clean_aff_url,
         "mrp": mrp,
+        "mrp_verified": mrp_verified,
         "list_price": list_p,
         "effective_price": eff_p,
         "coupon_discount": coupon_disc,
@@ -715,6 +753,10 @@ def deal_to_web_json(
         "historical_min": h_min,
         "historical_avg": h_avg,
         "historical_max": h_max,
+        "sighting_count": s_count,
+        "tracked_days": tracked_days,
+        "first_seen_at": first_seen_at,
+        "last_seen_at": last_seen_at,
         "is_loot": is_loot,
         "is_diwali_steal": is_diwali_steal,
         "is_cookie_magnet": is_cookie_magnet,
@@ -899,7 +941,9 @@ def export_web_feed(
         sync_price_sightings_cache(conn)
         conn.row_factory = sqlite3.Row
         try:
-            cur = conn.execute("SELECT canonical_id, min_price, max_price, avg_price, sighting_count FROM price_sightings")
+            cur = conn.execute(
+                "SELECT canonical_id, min_price, max_price, avg_price, sighting_count, first_seen_at, last_seen_at FROM price_sightings"
+            )
             for row in cur.fetchall():
                 sightings[row["canonical_id"]] = dict(row)
         except sqlite3.OperationalError:
