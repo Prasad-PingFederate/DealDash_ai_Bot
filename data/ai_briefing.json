@@ -1,6 +1,6 @@
 {
-  "generated_at_ist": "2026-12-30 09:54 IST",
-  "generated_at_epoch": 1798604686,
+  "generated_at_ist": "2026-12-30 10:59 IST",
+  "generated_at_epoch": 1798608577,
   "top_loot_summary": [
     {
       "asin": "B09C63T5V3",
@@ -110,38 +110,38 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1798604618,
+    "posted_at_epoch": 1798604687,
     "price_verified_at_epoch": 0,
-    "last_verified_at_epoch": 1798604618,
-    "last_verified_at_ist": "2026-12-30 09:53 IST",
-    "age_hours": 0.0,
+    "last_verified_at_epoch": 1798604687,
+    "last_verified_at_ist": "2026-12-30 09:54 IST",
+    "age_hours": 1.1,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1798604618,
-    "updated_at_ist": "2026-12-30 09:53 IST"
+    "updated_at": 1798604687,
+    "updated_at_ist": "2026-12-30 09:54 IST"
   },
   "best_tier1_deal": {
-    "id": "amazon:B07B4Z0Q3G",
-    "asin": "B07B4Z0Q3G",
-    "title": "Surf Excel Matic Front Load Liquid Detergent Pouch 2 Litre Refill Pack",
-    "brand": "Surf Excel",
+    "id": "amazon:B07K647PGC",
+    "asin": "B07K647PGC",
+    "title": "Comfort Morning Fresh Fabric Conditioner Fabric Softener 2 Litre Mega Refill",
+    "brand": "Comfort",
     "brand_tier": "tier1",
     "category": "Personal Care & Grocery",
-    "image_url": "https://m.media-amazon.com/images/P/B07B4Z0Q3G.jpg",
-    "affiliate_url": "https://www.amazon.in/dp/B07B4Z0Q3G?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-    "mrp": 700,
+    "image_url": "https://m.media-amazon.com/images/P/B07K647PGC.jpg",
+    "affiliate_url": "https://www.amazon.in/dp/B07K647PGC?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+    "mrp": 680,
     "list_price": 399,
     "effective_price": 399,
     "coupon_discount": null,
     "coupon_text": null,
     "promo_code": null,
     "bank_offer": null,
-    "discount_pct": 43,
-    "effective_discount_pct": 43,
-    "savings_inr": 301,
-    "rating": 4.5,
-    "review_count": 78000,
+    "discount_pct": 41,
+    "effective_discount_pct": 41,
+    "savings_inr": 281,
+    "rating": 4.4,
+    "review_count": 52000,
     "score": 75,
     "buy_confidence": 99,
     "price_context": "normal",
@@ -162,16 +162,16 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1798604664,
+    "posted_at_epoch": 1798608570,
     "price_verified_at_epoch": 0,
-    "last_verified_at_epoch": 1798604664,
-    "last_verified_at_ist": "2026-12-30 09:54 IST",
+    "last_verified_at_epoch": 1798608570,
+    "last_verified_at_ist": "2026-12-30 10:59 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1798604664,
-    "updated_at_ist": "2026-12-30 09:54 IST"
+    "updated_at": 1798608570,
+    "updated_at_ist": "2026-12-30 10:59 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -182,38 +182,38 @@
       "deal_url": "https://bharatbazaro.com/deal/B0C46DW3KH.html"
     },
     "electronics": {
-      "asin": "B0CGM17GYC",
-      "title": "GoPro HERO12 Black Waterproof Action Camera with Front LCD and Touch Screen",
-      "effective_price": 34990,
-      "discount_pct": 22,
-      "deal_url": "https://bharatbazaro.com/deal/B0CGM17GYC.html"
+      "asin": "B08B3Q1RQT",
+      "title": "LG 27-inch 4K UHD IPS Monitor (HDR 10, AMD FreeSync, Dual HDMI)",
+      "effective_price": 22999,
+      "discount_pct": 34,
+      "deal_url": "https://bharatbazaro.com/deal/B08B3Q1RQT.html"
     },
     "home": {
-      "asin": "B0BDJ6ZPH3",
-      "title": "Havells Instanio 3-Litre Instant Water Heater Geyser with LED Indicator",
-      "effective_price": 3199,
-      "discount_pct": 47,
-      "deal_url": "https://bharatbazaro.com/deal/B0BDJ6ZPH3.html"
+      "asin": "B00W7D765E",
+      "title": "Wonderchef Nutri-blend 400W Mixer Grinder Blender with 2 Unbreakable Jars",
+      "effective_price": 2399,
+      "discount_pct": 52,
+      "deal_url": "https://bharatbazaro.com/deal/B00W7D765E.html"
     },
     "fashion": {
-      "asin": "B08V5Q4X1A",
-      "title": "Nike Mens Revolution 6 Running Shoes (Lightweight & Breathable)",
-      "effective_price": 2499,
-      "discount_pct": 37,
-      "deal_url": "https://bharatbazaro.com/deal/B08V5Q4X1A.html"
+      "asin": "B077S2W1G8",
+      "title": "Skechers Mens Go Walk Max Sneaker (Slip-on Cushioning)",
+      "effective_price": 2799,
+      "discount_pct": 44,
+      "deal_url": "https://bharatbazaro.com/deal/B077S2W1G8.html"
     },
     "grocery": {
-      "asin": "B07B4Z0Q3G",
-      "title": "Surf Excel Matic Front Load Liquid Detergent Pouch 2 Litre Refill Pack",
+      "asin": "B07K647PGC",
+      "title": "Comfort Morning Fresh Fabric Conditioner Fabric Softener 2 Litre Mega Refill",
       "effective_price": 399,
-      "discount_pct": 43,
-      "deal_url": "https://bharatbazaro.com/deal/B07B4Z0Q3G.html"
+      "discount_pct": 41,
+      "deal_url": "https://bharatbazaro.com/deal/B07K647PGC.html"
     }
   },
   "market_stats": {
     "total_deals": 152,
     "loot_count": 11,
     "max_discount_pct": 83,
-    "total_savings_inr": 486551
+    "total_savings_inr": 483194
   }
 }
