@@ -51,12 +51,13 @@ def clean_title(title: Optional[str]) -> str:
     if not title or not isinstance(title, str):
         return "Special Deal"
     t = title.strip()
-    # Strip [Apply X% Coupon] or similar tags at start
-    t = re.sub(r"^\[.*?(?:coupon|offer|flat).*?\]\s*", "", t, flags=re.IGNORECASE)
-    # Strip trailing price and retailer suffix like 'Rs. 799 - Amazon' or '₹ 899 - Amazon'
-    t = re.sub(r"\s*(?:Rs\.?|₹)\s*[\d,]+(?:\s*-\s*[A-Za-z]+)?$", "", t, flags=re.IGNORECASE)
-    # Strip trailing retailer like ' - Amazon' or ' - Flipkart'
-    t = re.sub(r"\s*-\s*(Amazon|Flipkart|Myntra|Ajio)$", "", t, flags=re.IGNORECASE)
+    # Strip leading [HDFC CC], [ICICI Bank], [Apply X% Coupon], LOOT ALERT: forum tags
+    t = re.sub(r"^(?:\[[^\]]*(?:coupon|offer|flat|hdfc|icici|sbi|axis|kotak|bob|cc|dc|emi|bank|card|deal|loot|code)[^\]]*\]\s*)+", "", t, flags=re.IGNORECASE)
+    t = re.sub(r"^(?:loot\s+alert|flash\s+deal|steal\s+deal|hot\s+deal)\s*[:\-]\s*", "", t, flags=re.IGNORECASE)
+    # Strip trailing price and retailer suffix like 'Rs. 799 - Amazon', '₹ 899 @ Amazon'
+    t = re.sub(r"\s*(?:Rs\.?|₹)\s*[\d,]+(?:\s*(?:-|@|on)\s*[A-Za-z]+)?$", "", t, flags=re.IGNORECASE)
+    # Strip trailing retailer like ' - Amazon', ' @ Flipkart'
+    t = re.sub(r"\s*(?:-|@)\s*(Amazon(?:\.in)?|Flipkart|Myntra|Ajio|Tata\s*CLiQ)$", "", t, flags=re.IGNORECASE)
     return t.strip() or "Special Deal"
 
 
@@ -263,7 +264,8 @@ def worth_posting_discount(discount_percent: int, original_price: str, deal_pric
     return discount_percent >= 15
 
 
-DEFAULT_EXTRA_FEED = "https://www.reddit.com/r/IndiaDeals/.rss"
+# Disabled by default because r/IndiaDeals/.rss returns HTTP 404; opt in via EXTRA_FEED_URLS.
+DEFAULT_EXTRA_FEED = ""
 PRODUCT_URL = re.compile(
     r"https?://(?:www\.|dl\.)?(?:amazon\.(?:in|com|co\.uk|ae)|amzn\.(?:to|in|eu)|a\.co|flipkart\.com|fkrt\.it|tatacliq\.com|plumgoodness\.com|oppo\.com|realme\.com|ajiogram\.ajio\.com|myntr\.it|ajiio\.in|linksredirect\.com|clnk\.in)/[^\s<\"']+",
     re.IGNORECASE,
@@ -562,7 +564,7 @@ def fetch_reddit_deals(min_discount: int = 25) -> List[Deal]:
         return []
     deals: List[Deal] = []
     headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36 DealDashBot/1.0"
+        "User-Agent": "DealDashBot/1.0 (+https://bharatbazaro.com)"
     }
     from dealbot.regions import get_region_config
     cfg = get_region_config()

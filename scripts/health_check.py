@@ -58,7 +58,7 @@ def run_check_gemini() -> Dict[str, Any]:
         "generationConfig": {
             "temperature": 0.1,
             "maxOutputTokens": 256,
-            "thinkingConfig": {"thinkingBudget": 0},
+            "thinkingConfig": {"thinkingLevel": "minimal"},
             "responseMimeType": "application/json",
         },
     }
@@ -80,7 +80,7 @@ def run_check_gemini() -> Dict[str, Any]:
                 "status": "ok",
                 "model": model,
                 "latency_ms": latency_ms,
-                "detail": "HTTP 200 OK (fallback without thinkingConfig)" if used_fallback else "HTTP 200 OK (Thinking tokens disabled)",
+                "detail": "HTTP 200 OK (fallback without thinkingConfig)" if used_fallback else "HTTP 200 OK (minimal thinkingLevel)",
             }
         elif resp.status_code == 429:
             return {
@@ -181,13 +181,17 @@ def run_check_openrouter() -> Dict[str, Any]:
             "detail": "HERMES_API_KEY not configured",
         }
 
-    candidate_models = [
+    # Live verified OpenRouter :free models (keep fallback `models` array <= 3 per OpenRouter API limit)
+    candidate_models = []
+    for m in [
         primary_model,
-        "google/gemma-3-27b-it:free",
-        "nousresearch/hermes-3-llama-3.1-405b:free",
-        "meta-llama/llama-3.3-70b-instruct:free",
+        "google/gemma-4-31b-it:free",
+        "nvidia/nemotron-3.5-lightning:free",
         "openrouter/free",
-    ]
+    ]:
+        if m and m not in candidate_models:
+            candidate_models.append(m)
+    fallback_array = candidate_models[:3]
     url = os.getenv("HERMES_ENDPOINT", "https://openrouter.ai/api/v1/chat/completions").strip()
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -196,29 +200,39 @@ def run_check_openrouter() -> Dict[str, Any]:
     }
 
     start = time.perf_counter()
+    last_err = ""
     for m in candidate_models:
-        payload = {
+        base_payload = {
             "model": m,
-            "models": candidate_models,
             "messages": [{"role": "user", "content": 'Reply with JSON: {"status": "ok"}'}],
             "max_tokens": 128,
         }
-        if "gemma" in m.lower():
-            payload["reasoning"] = {"effort": "none", "exclude": True}
+        attempts = [base_payload]
+        if m in fallback_array:
+            with_fb = dict(base_payload)
+            with_fb["models"] = fallback_array
+            if "gemma" in m.lower():
+                with_fb["reasoning"] = {"effort": "none", "exclude": True}
+            attempts = [with_fb, base_payload]
 
-        try:
-            resp = requests.post(url, headers=headers, json=payload, timeout=12)
-            if resp.status_code == 200:
-                latency_ms = int((time.perf_counter() - start) * 1000)
-                return {
-                    "name": "OpenRouter Fallback",
-                    "status": "ok",
-                    "model": m,
-                    "latency_ms": latency_ms,
-                    "detail": f"HTTP 200 OK via {m}",
-                }
-        except Exception:
-            continue
+        for payload in attempts:
+            try:
+                resp = requests.post(url, headers=headers, json=payload, timeout=12)
+                if resp.status_code == 200:
+                    latency_ms = int((time.perf_counter() - start) * 1000)
+                    return {
+                        "name": "OpenRouter Fallback",
+                        "status": "ok",
+                        "model": m,
+                        "latency_ms": latency_ms,
+                        "detail": f"HTTP 200 OK via {m}",
+                    }
+                last_err = f"{m} HTTP {resp.status_code}: {resp.text[:80].strip()}"
+                if resp.status_code != 400:
+                    break
+            except Exception as exc:
+                last_err = f"{m} error: {str(exc)[:80]}"
+                break
 
     latency_ms = int((time.perf_counter() - start) * 1000)
     return {
@@ -226,7 +240,7 @@ def run_check_openrouter() -> Dict[str, Any]:
         "status": "failed",
         "model": primary_model,
         "latency_ms": latency_ms,
-        "detail": "All candidate models in fallback chain failed",
+        "detail": f"All candidate models failed ({last_err})" if last_err else "All candidate models in fallback chain failed",
     }
 
 
@@ -283,10 +297,11 @@ def run_check_critic_and_sanitizer() -> Dict[str, Any]:
 
 
 def run_check_feeds() -> Dict[str, Any]:
-    from dealbot.sources import fetch_live_feed_deals, fetch_reddit_deals
+    from dealbot.sources import fetch_extra_feeds, fetch_live_feed_deals, fetch_reddit_deals
 
     start = time.perf_counter()
     candidates = []
+    source_hit = "live"
     try:
         candidates = fetch_live_feed_deals(min_discount=20)
     except Exception as e:
@@ -294,7 +309,17 @@ def run_check_feeds() -> Dict[str, Any]:
 
     if not candidates:
         try:
+            candidates = fetch_extra_feeds(min_discount=20)
+            if candidates:
+                source_hit = "extra"
+        except Exception as e:
+            logger.debug(f"Extra feeds check warning: {e}")
+
+    if not candidates:
+        try:
             candidates = fetch_reddit_deals(min_discount=20)
+            if candidates:
+                source_hit = "reddit"
         except Exception as e:
             logger.debug(f"Reddit check warning: {e}")
 
@@ -305,9 +330,9 @@ def run_check_feeds() -> Dict[str, Any]:
         "status": "ok" if count > 0 else "warning",
         "candidate_count": count,
         "latency_ms": latency_ms,
-        "detail": f"Discovered {count} candidates across live feeds"
+        "detail": f"Discovered {count} candidates via {source_hit} feeds"
         if count > 0
-        else "Feeds reachable but 0 candidates qualified discount filter",
+        else "0 candidates returned (primary RSS 404/blocked or Reddit 403/429 from this IP)",
     }
 
 
@@ -322,13 +347,18 @@ def run_check_amazon_scraper() -> Dict[str, Any]:
         latency_ms = int((time.perf_counter() - start) * 1000)
         status = data.get("stock_status", "unknown")
         live_price = data.get("live_price")
+        blocked = bool(data.get("blocked"))
+        if blocked:
+            detail = "Blocked by Amazon bot-check/CAPTCHA (not bypassed)"
+        else:
+            detail = f"Status: {status}, Price: ₹{live_price or 'N/A'}"
         return {
             "name": "Amazon.in Scraper",
             "status": "ok" if status in ("in_stock", "out_of_stock") else "warning",
-            "stock_status": status,
+            "stock_status": "bot_check" if blocked else status,
             "live_price": f"₹{live_price:,}" if live_price else "N/A",
             "latency_ms": latency_ms,
-            "detail": f"Status: {status}, Price: ₹{live_price or 'N/A'}",
+            "detail": detail,
         }
     except Exception as e:
         latency_ms = int((time.perf_counter() - start) * 1000)

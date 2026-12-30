@@ -75,10 +75,12 @@ TIER_1_BRANDS = (
     "dettol", "savlon", "listerine", "whisper", "surf excel", "ariel", "vim", "comfort",
     "harpic", "lizol", "presto", "cadbury", "ferrero", "ferrero rocher", "happilo", "tata sampann", "nescafe", "davidoff",
     "cerave", "garnier", "oral-b", "oral b", "tide", "gillette",
+    "tp-link", "tplink", "kellogg's", "kelloggs", "scotch-brite", "scotch brite",
+    "ao smith", "racold", "v-guard",
 )
 
 TIER_2_BRANDS = (
-    "boat", "noise", "boult", "fire-boltt", "fireboltt", "ptron", "realme", "xiaomi",
+    "boat", "noise", "boult", "fire-boltt", "fireboltt", "ptron", "realme", "xiaomi", "mi",
     "redmi", "poco", "iqoo", "vivo", "oppo", "tecno", "infinix", "zebronics", "portronics",
     "ambrane", "ptron", "lifelong", "agaro", "wipro", "syska", "solimo", "amazon basics",
     "amazfit", "garmin", "mamaearth", "fire tv", "alexa",

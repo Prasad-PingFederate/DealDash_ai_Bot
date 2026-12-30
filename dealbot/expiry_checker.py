@@ -150,6 +150,37 @@ def strip_affiliate_tracking_for_fetch(url: str) -> str:
         return raw
 
 
+def _detect_amazon_stock_status(text: str) -> str:
+    """Detect Amazon availability across targeted DOM blocks and full HTML (not just first 80KB)."""
+    if not text:
+        return "unknown"
+    snippets = []
+    for pat in (
+        r'id=["\']availability["\'][^>]*>(.*?)</div>',
+        r'id=["\']outOfStock["\'][^>]*>(.*?)</div>',
+        r'id=["\'](?:add-to-cart-button|buy-now-button|addToCart)["\'][^>]*>',
+    ):
+        for m in re.finditer(pat, text, re.IGNORECASE | re.DOTALL):
+            snippets.append(m.group(0))
+    targeted = " ".join(snippets)
+    if targeted:
+        if re.search(r'id=["\'](?:add-to-cart-button|buy-now-button)["\']', targeted, re.IGNORECASE):
+            return "in_stock"
+        t_oos = any(p.search(targeted) for p in AMAZON_OOS_INDICATORS)
+        t_buy = bool(re.search(r"add to cart|buy now|(?<!back )in stock", targeted, re.IGNORECASE))
+        if t_oos and not t_buy:
+            return "out_of_stock"
+        if t_buy:
+            return "in_stock"
+    oos_matched = any(p.search(text) for p in AMAZON_OOS_INDICATORS)
+    buyable = bool(re.search(r"add to cart|buy now|(?<!back )in stock", text, re.IGNORECASE))
+    if oos_matched and not buyable:
+        return "out_of_stock"
+    if buyable:
+        return "in_stock"
+    return "unknown"
+
+
 _PRICE_BLOCK_RE = re.compile(
     r'id="(?:corePriceDisplay_desktop_feature_div|corePriceDisplay_mobile_feature_div|apex_desktop|corePrice_feature_div)"'
 )
@@ -193,19 +224,19 @@ def inspect_stock(url: str, timeout: int = 8) -> str:
         if resp.status_code in [403, 429, 503] or resp.status_code != 200:
             return "unknown"
 
-        text = resp.text[:80000]
+        full_text = resp.text
         # Explicit bot/CAPTCHA detection
-        if any(p.search(text) for p in CAPTCHA_PATTERNS):
+        if any(p.search(full_text[:80000]) for p in CAPTCHA_PATTERNS):
             return "unknown"
 
         is_amazon = "amazon." in url.lower()
         is_flipkart = "flipkart." in url.lower()
 
-        oos_matched = False
+        if is_amazon:
+            return _detect_amazon_stock_status(full_text)
+        text = full_text[:80000]
         if is_flipkart:
             oos_matched = any(p.search(text) for p in FLIPKART_OOS_INDICATORS)
-        elif is_amazon:
-            oos_matched = any(p.search(text) for p in AMAZON_OOS_INDICATORS)
         else:
             oos_matched = any(p.search(text) for p in OOS_INDICATORS)
 
@@ -388,8 +419,7 @@ def enrich_amazon_deal(url: str, timeout: int = 8) -> dict:
         "extra_offers": [],
         "hi_res_image": None,
         "live_title": None,
-        "http_status": None,
-        "diag_reason": None,
+        "blocked": False,
     }
     if not url:
         result["stock_status"] = "out_of_stock"
@@ -416,23 +446,16 @@ def enrich_amazon_deal(url: str, timeout: int = 8) -> dict:
             return result
 
         text = resp.text
-        # Explicit bot/CAPTCHA detection
+        # Explicit bot/CAPTCHA detection (never bypass — flag clearly for health diagnostics)
         if any(p.search(text[:80000]) for p in CAPTCHA_PATTERNS):
             result["stock_status"] = "unknown"
-            result["diag_reason"] = "captcha"
+            result["blocked"] = True
             return result
 
-        # Check stock status
-        oos_matched = any(p.search(text[:80000]) for p in AMAZON_OOS_INDICATORS)
-        buyable = bool(re.search(r"add to cart|buy now|(?<!back )in stock", text[:80000], re.IGNORECASE))
-        if oos_matched and not buyable:
-            result["stock_status"] = "out_of_stock"
-            result["diag_reason"] = "oos"
+        # Check stock status across targeted availability DOM blocks & full HTML
+        result["stock_status"] = _detect_amazon_stock_status(text)
+        if result["stock_status"] == "out_of_stock":
             return result
-        elif buyable:
-            result["stock_status"] = "in_stock"
-        else:
-            result["stock_status"] = "unknown"
 
         # 0. Live Product Title Extraction
         title_patterns = [

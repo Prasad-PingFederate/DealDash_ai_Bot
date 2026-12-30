@@ -422,3 +422,126 @@ def test_seo_hardening_robots_vercel_webp_and_ssg(tmp_path, monkeypatch):
     assert "B0INDEX123.html" in sm
     assert "B0NOIDX123.html" not in sm
     assert "under-199.html" in sm
+
+
+def test_health_ai_scraper_and_feed_richness_fixes(monkeypatch):
+    from datetime import datetime, timezone
+    from unittest.mock import MagicMock, patch
+    from dealbot.ai_copywriter import AICopywriter
+    from dealbot.expiry_checker import _detect_amazon_stock_status, enrich_amazon_deal
+    from dealbot.feed_exporter import transform_to_canonical_deal
+    from dealbot.sources import DEFAULT_EXTRA_FEED, clean_title
+    from dealbot.web_exporter import detect_brand, map_ui_category, strip_title_prefixes
+
+    # 1. Dead r/IndiaDeals RSS disabled by default
+    assert DEFAULT_EXTRA_FEED == ""
+
+    # 2. Gemini uses thinkingLevel=minimal (not deprecated thinkingBudget=0)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gem-key")
+    monkeypatch.delenv("HERMES_API_KEY", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    cw = AICopywriter(api_key="test-gem-key", model="gemini-3.5-flash-lite")
+    ok_gem = MagicMock(status_code=200)
+    ok_gem.json.return_value = {"candidates": [{"content": {"parts": [{"text": "ok"}]}}]}
+    with patch("dealbot.ai_copywriter.requests.post", return_value=ok_gem) as m_post:
+        assert cw._call_gemini("hi") == "ok"
+    g_cfg = m_post.call_args.kwargs["json"]["generationConfig"]
+    assert g_cfg["thinkingConfig"] == {"thinkingLevel": "minimal"}
+
+    # 3. OpenRouter uses <=3 fallback models, no dead models, and retries HTTP 400 with minimal payload
+    monkeypatch.setenv("AI_PROVIDER", "hermes")
+    monkeypatch.setenv("HERMES_API_KEY", "test-or-key")
+    monkeypatch.delenv("HERMES_MODEL", raising=False)
+    cw_or = AICopywriter(api_key="", provider="hermes")
+    r_400 = MagicMock(status_code=400, text='{"error":"invalid"}')
+    r_200 = MagicMock(status_code=200)
+    r_200.json.return_value = {"choices": [{"message": {"content": "hello"}}]}
+    with patch("dealbot.ai_copywriter.requests.post", side_effect=[r_400, r_200]) as m_or:
+        assert cw_or._call_hermes("hi") == "hello"
+    first_payload = m_or.call_args_list[0].kwargs["json"]
+    second_payload = m_or.call_args_list[1].kwargs["json"]
+    assert len(first_payload["models"]) <= 3
+    for dead in ("google/gemma-3-27b-it:free", "nousresearch/hermes-3-llama-3.1-405b:free", "meta-llama/llama-3.3-70b-instruct:free"):
+        assert dead not in first_payload["models"]
+    assert "reasoning" not in second_payload and "models" not in second_payload
+
+    # 4. Health check script uses thinkingLevel=minimal and <=3 OpenRouter fallback models
+    import scripts.health_check as hc
+    hc_src = Path(hc.__file__).read_text(encoding="utf-8")
+    assert '"thinkingLevel": "minimal"' in hc_src
+    assert "thinkingBudget" not in hc_src
+    assert "google/gemma-3-27b-it:free" not in hc_src
+    assert "meta-llama/llama-3.3-70b-instruct:free" not in hc_src
+
+    # 5. Amazon stock detector sees availability past 80KB & flags CAPTCHA honestly
+    padded_html = ("x" * 90000) + '<div id="availability"><span>In stock</span></div><input id="add-to-cart-button" type="submit">'
+    assert _detect_amazon_stock_status(padded_html) == "in_stock"
+    cap_resp = MagicMock(status_code=200, text="<html><title>Amazon.in</title>validateCaptcha automated access</html>")
+    with patch("dealbot.expiry_checker.requests.get", return_value=cap_resp):
+        cap_res = enrich_amazon_deal("https://www.amazon.in/dp/B09K7RLCPL")
+    assert cap_res["stock_status"] == "unknown"
+    assert cap_res["blocked"] is True
+
+    # 6. Title cleaning, missing household brands, and smart-home category accuracy
+    assert clean_title("[HDFC CC] LOOT ALERT: Sony WH-CH520 Headphones Rs. 3,499 @ Amazon") == "Sony WH-CH520 Headphones"
+    assert strip_title_prefixes("[ICICI CC] LOOT ALERT: Philips Fryer ₹4,499 @ Amazon") == "Philips Fryer"
+    assert detect_brand("Mi 10000mAH Power Bank 3i") == "Mi"
+    assert detect_brand("TP-Link Archer AX12 WiFi 6 Router") == "TP-Link"
+    assert detect_brand("Kellogg's Muesli 0% Added Sugar 750g") == "Kellogg's"
+    assert detect_brand("Scotch-Brite 2-in-1 Bucket Spin Mop") == "Scotch-Brite"
+    assert detect_brand("Presto! Oxo-Biodegradable Garbage Bags") == "Presto"
+    assert map_ui_category("home", "TP-Link Tapo C200 WiFi Security Camera") == "Electronics & Audio"
+    assert map_ui_category("home", "Wipro Garnet 9W Smart LED Bulb") == "Electronics & Audio"
+
+    # 7. Rich SEO fields preserved honestly in live_deals.json and deals_feed.json
+    d = Deal(
+        id="amz-B0RICH0001",
+        retailer="Amazon",
+        title="TP-Link Tapo C200 WiFi Security Camera",
+        url="https://www.amazon.in/dp/B0RICH0001",
+        current_price="₹1,499",
+        original_price="₹3,499",
+        discount_percent=57,
+        effective_price=1499,
+        category="home",
+    )
+    w = deal_to_web_json(
+        d,
+        score=85,
+        price_sightings={
+            "min_price": 1499,
+            "max_price": 1999,
+            "avg_price": 1750,
+            "sighting_count": 3,
+            "first_seen_at": "2026-11-01 08:00:00",
+            "last_seen_at": "2026-11-15 08:00:00",
+        },
+    )
+    assert w["brand"] == "TP-Link"
+    assert w["category"] == "Electronics & Audio"
+    assert w["sighting_count"] == 3
+    assert w["tracked_days"] == 15
+    assert w["mrp_verified"] is True
+    assert w["price_context"] == "all_time_low"
+    assert w["store"] == "amazon"
+    # Non-Amazon deal must not get mislabelled id="amazon:..."
+    d_non_amz = Deal(
+        id="cl-12345",
+        retailer="Tata CLiQ",
+        title="Fossil Watch",
+        url="https://www.tatacliq.com/fossil-watch/p-mp000001",
+        current_price="₹4,999",
+        original_price="₹9,999",
+        discount_percent=50,
+    )
+    w_non_amz = deal_to_web_json(d_non_amz, score=75)
+    assert not w_non_amz["id"].startswith("amazon:")
+    assert w_non_amz["store"] == "tatacliq"
+
+    cd = transform_to_canonical_deal(w, datetime.now(timezone.utc))
+    assert cd["brand"] == "TP-Link"
+    assert cd["sighting_count"] == 3
+    assert cd["tracked_days"] == 15
+    assert cd["mrp_verified"] is True
+    assert cd["savings_inr"] == 2000
+    assert cd["price_context"] == "all_time_low"

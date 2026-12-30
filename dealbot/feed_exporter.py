@@ -308,16 +308,23 @@ def transform_to_canonical_deal(
 
     updated_at_str = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    # Strict schema dictionary
+    # Strict schema dictionary (+ additive SEO/comparison fields)
     canonical_deal = {
         "asin": asin,
         "title": title,
+        "brand": raw_deal.get("brand"),
         "has_real_title": has_real_title,
         "category": category,
         "mrp": round(mrp, 2) if mrp % 1 else int(mrp),
+        "mrp_verified": bool(raw_deal.get("mrp_verified", False)),
         "live_price": round(live_price, 2) if live_price % 1 else int(live_price),
         "coupon_discount": round(coupon_discount, 2) if coupon_discount % 1 else int(coupon_discount),
         "effective_price": round(effective_price, 2) if effective_price % 1 else int(effective_price),
+        "discount_pct": round(discount_pct, 1),
+        "savings_inr": round(max(0.0, mrp - effective_price), 2) if mrp > effective_price else 0,
+        "sighting_count": int(raw_deal.get("sighting_count") or 0),
+        "tracked_days": int(raw_deal.get("tracked_days") or 0),
+        "price_context": raw_deal.get("price_context") or "normal",
         "commission_rate": round(commission_rate, 4),
         "expected_commission": expected_commission,
         "epc_score": epc_score,
