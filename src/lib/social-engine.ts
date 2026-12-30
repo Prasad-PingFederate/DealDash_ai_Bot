@@ -33,6 +33,7 @@ export type Deal = {
   is_loot?: boolean;
   expired?: boolean;
   price_spiked?: boolean;
+  price_verified_at_epoch?: number;
 };
 
 export type History = {

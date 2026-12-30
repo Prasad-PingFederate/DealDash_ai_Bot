@@ -127,26 +127,33 @@ export function affiliateLink(asinOrDeal, channel) {
   return `https://www.amazon.in/dp/${asin}?${params.toString()}`;
 }
 
+/** A price may be shown only while it was read on Amazon in the last 24 hours. */
+export function hasFreshPrice(deal, now = Date.now()) {
+  const age = now / 1000 - Number(deal.price_verified_at_epoch || 0);
+  return age >= -600 && age <= 86400;
+}
+
 export function captionFor(deal, channel, links) {
   const link = affiliateLink(deal, channel);
   const isAmazon = /amazon\.|amzn\./i.test(link);
-  const price = inr(deal.effective_price ?? 0);
-  const mrp = inr(deal.mrp ?? 0);
+  const fresh = hasFreshPrice(deal);
   const off = Math.round(deal.effective_discount_pct ?? deal.discount_pct ?? 0);
+  const wasPrice = deal.mrp > deal.effective_price && off > 0 ? ` (MRP ${inr(deal.mrp)}, ${off}% off)` : "";
+  const offer = fresh ? `is ${inr(deal.effective_price ?? 0)}${wasPrice}.` : "- check today's price on Amazon.";
   const name = shortName(deal.title ?? "Deal");
-  const coupon = deal.coupon_text ? ` ${deal.coupon_text} on the Amazon page.` : "";
+  const coupon = fresh && deal.coupon_text ? ` ${deal.coupon_text} on the Amazon page.` : "";
   const footer = followFooter(links);
   if (channel === "x") {
     const discLine = isAmazon ? "As an Amazon Associate I earn from qualifying purchases." : "Affiliate link.";
-    const full = `#ad ${name} is ${price} (MRP ${mrp}, ${off}% off).${coupon} ${discLine}\n${link}${footer}`;
+    const full = `#ad ${name} ${offer}${coupon} ${discLine}\n${link}${footer}`;
     if (full.length <= 280) return full;
-    const short = `#ad ${name} ${price} (${off}% off). Affiliate.\n${link}`;
+    const short = `#ad ${name} ${offer} Affiliate.\n${link}`;
     return short.length + footer.length <= 280 ? `${short}${footer}` : short;
   }
   const disclosure = isAmazon
     ? "As an Amazon Associate I earn from qualifying purchases."
     : "Affiliate link - prices & stock may change quickly.";
-  return `#ad ${name} is ${price} (MRP ${mrp}, ${off}% off).${coupon}\n${disclosure}\n${link}${footer}`;
+  return `#ad ${name} ${offer}${coupon}\n${disclosure}\n${link}${footer}`;
 }
 
 function eligible(deal) {
@@ -169,8 +176,10 @@ function matchesSlot(deal, slot) {
 }
 
 function score(deal, slot) {
-  const discount = deal.effective_discount_pct ?? deal.discount_pct ?? 0;
-  let value = (deal.buy_confidence ?? 0) + discount * 0.25 + (deal.is_loot ? 6 : 0);
+  const fresh = hasFreshPrice(deal);
+  const discount = fresh ? deal.effective_discount_pct ?? deal.discount_pct ?? 0 : 0;
+  // Deals with a confirmed price always come first.
+  let value = (fresh ? 1000 : 0) + (deal.buy_confidence ?? 0) + discount * 0.25 + (fresh && deal.is_loot ? 6 : 0);
   const title = deal.title ?? "";
   if (slot === "fashion" && /\bsmart\s?watch\b/i.test(title)) value -= 18;
   if (slot === "kitchen" && /\b(kettle|induction|mixer|cooktop|scale|fan|underblanket|fryer)\b/i.test(title)) value += 8;
@@ -224,12 +233,12 @@ export function buildPlan(deals, now, history) {
         ? {
             asin: deal.asin ?? "",
             title: shortName(deal.title ?? ""),
-            price: deal.effective_price ?? 0,
-            mrp: deal.mrp ?? 0,
-            discount: Math.round(deal.effective_discount_pct ?? deal.discount_pct ?? 0),
+            price: hasFreshPrice(deal) ? deal.effective_price ?? 0 : 0,
+            mrp: hasFreshPrice(deal) ? deal.mrp ?? 0 : 0,
+            discount: hasFreshPrice(deal) ? Math.round(deal.effective_discount_pct ?? deal.discount_pct ?? 0) : 0,
             image: deal.image_url ?? "",
             category: deal.category ?? "",
-            coupon: deal.coupon_text ?? "",
+            coupon: hasFreshPrice(deal) ? deal.coupon_text ?? "" : "",
           }
         : null,
       posts,
