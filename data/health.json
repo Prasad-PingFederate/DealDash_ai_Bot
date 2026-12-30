@@ -1,14 +1,14 @@
 {
-  "timestamp_ist": "2026-12-29 15:47:17 IST",
-  "timestamp_epoch": 1798539437,
+  "timestamp_ist": "2026-12-30 15:39:10 IST",
+  "timestamp_epoch": 1798625350,
   "overall_status": "DEGRADED",
   "checks": [
     {
       "name": "Gemini API",
       "status": "ok",
       "model": "gemini-3.5-flash-lite",
-      "latency_ms": 665,
-      "detail": "HTTP 200 OK (fallback without thinkingConfig)"
+      "latency_ms": 570,
+      "detail": "HTTP 200 OK (minimal thinkingLevel)"
     },
     {
       "name": "Groq API",
@@ -21,8 +21,8 @@
       "name": "OpenRouter Fallback",
       "status": "failed",
       "model": "google/gemma-4-26b-a4b-it:free",
-      "latency_ms": 328,
-      "detail": "All candidate models in fallback chain failed"
+      "latency_ms": 229,
+      "detail": "All candidate models failed (openrouter/free HTTP 401: {\"error\":{\"message\":\"User not found.\",\"code\":401}})"
     },
     {
       "name": "Typesafe Critic & Sanitizer",
@@ -35,38 +35,38 @@
       "name": "Deal Discovery Feeds",
       "status": "warning",
       "candidate_count": 0,
-      "latency_ms": 508,
-      "detail": "Feeds reachable but 0 candidates qualified discount filter"
+      "latency_ms": 361,
+      "detail": "0 candidates returned (primary RSS 404/blocked or Reddit 403/429 from this IP)"
     },
     {
       "name": "Amazon.in Scraper",
       "status": "warning",
       "stock_status": "unknown",
       "live_price": "N/A",
-      "latency_ms": 143,
+      "latency_ms": 229,
       "detail": "Status: unknown, Price: \u20b9N/A"
     },
     {
       "name": "SQLite Integrity",
       "status": "ok",
-      "active_deals": 175,
+      "active_deals": 200,
       "integrity": "ok",
-      "latency_ms": 6,
-      "detail": "PRAGMA: ok, Active Deals: 175"
+      "latency_ms": 12,
+      "detail": "PRAGMA: ok, Active Deals: 200"
     },
     {
       "name": "BharatBazaro Live",
       "status": "ok",
       "live_deals": 184,
-      "feed_age_min": 71,
-      "latency_ms": 94,
-      "detail": "184 live deals online (synced 71m ago)"
+      "feed_age_min": 11,
+      "latency_ms": 406,
+      "detail": "184 live deals online (synced 11m ago)"
     },
     {
       "name": "Telegram Bot API",
       "status": "ok",
       "bot_username": "DealDash_ai_Bot",
-      "latency_ms": 357,
+      "latency_ms": 485,
       "detail": "@DealDash_ai_Bot -> Flash Deals 24/7 Amazon, Flipkart, Myntra, TataCliQ"
     }
   ]
