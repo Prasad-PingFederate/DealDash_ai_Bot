@@ -539,6 +539,7 @@ def deal_to_web_json(
     price_spiked: bool = False,
     posted_epoch: Optional[int] = None,
     last_verified_epoch: Optional[int] = None,
+    price_verified_epoch: Optional[int] = None,
     img_cache: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Transform an internal Deal object into the standard BharatBazaro live_deals.json item."""
@@ -769,6 +770,8 @@ def deal_to_web_json(
         "price_spiked": price_spiked,
         "posted_to_telegram": posted_to_telegram,
         "posted_at_epoch": post_time,
+        # When this price was read on Amazon; 0 = never. The only time that allows showing the price.
+        "price_verified_at_epoch": int(price_verified_epoch or 0),
         "last_verified_at_epoch": verified_time,
         "last_verified_at_ist": updated_at_ist,
         "age_hours": age_hours,
@@ -966,7 +969,7 @@ def export_web_feed(
         conn.row_factory = sqlite3.Row
         cur = conn.execute(
             """
-            SELECT deal_id, retailer, chat_id, message_id, caption, status, posted_at, last_verified_at,
+            SELECT deal_id, retailer, chat_id, message_id, caption, status, posted_at, last_verified_at, price_verified_at, verified_mrp,
                    category, discount, agent_score, agent_reason, canonical_product_id, price, rating, review_count
             FROM posted_deals
             WHERE status = 'active'
@@ -1034,6 +1037,13 @@ def export_web_feed(
             mrp_price = extract_mrp(caption)
             discount_pct = d_dict.get("discount") or extract_discount_pct(caption, final_price, mrp_price)
             bank_offer = extract_bank_offer(f"{title}\n{caption}")
+            verified_at = d_dict.get("price_verified_at")
+            if verified_at:
+                mrp_price = d_dict.get("verified_mrp")  # from the same Amazon page as the price
+            if verified_at and verified_at > (d_dict.get("posted_at") or ""):
+                # Price was rechecked after posting: the caption's coupon and discount belong to the old price.
+                c_disc = c_text = p_code = bank_offer = None
+                discount_pct = extract_discount_pct("", final_price, mrp_price)
 
             # Time-decay check: drop unverified deals older than 48h
             post_epoch = parse_posted_epoch(d_dict.get("posted_at"))
@@ -1090,6 +1100,7 @@ def export_web_feed(
                 price_spiked=(d_dict.get("status") == "price_spiked"),
                 posted_epoch=post_epoch,
                 last_verified_epoch=verif_epoch,
+                price_verified_epoch=parse_posted_epoch(verified_at) if verified_at else 0,
                 img_cache=img_cache,
             )
             deals_by_asin[asin] = w_json
@@ -1100,6 +1111,8 @@ def export_web_feed(
             asin = extract_asin(d)
             if not asin or len(asin) != 10:
                 continue
+            if not d.price_verified and deals_by_asin.get(asin, {}).get("price_verified_at_epoch"):
+                continue  # a confirmed price is already stored for this product
             s_ctx = sightings.get(f"amazon:{asin}") or sightings.get(d.id)
             score = getattr(d, "agent_score", None) or 75
             w_json = deal_to_web_json(
@@ -1109,6 +1122,7 @@ def export_web_feed(
                 partner_tag=partner_tag,
                 posted_to_telegram=False,
                 posted_epoch=int(time.time()),
+                price_verified_epoch=int(time.time()) if d.price_verified else 0,
                 img_cache=img_cache,
             )
             deals_by_asin[asin] = w_json

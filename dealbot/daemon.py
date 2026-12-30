@@ -188,6 +188,9 @@ class PrePostingLiveChecker:
                     if calc_disc < self.min_discount:
                         return False, f"discount_too_low: {calc_disc}% < {self.min_discount}%", live_p
                 deal.current_price = f"₹{live_p:,}"
+                deal.price_verified = True
+                if not enrichment.get("mrp"):
+                    deal.original_price = deal.discount_percent = None  # the feed's own MRP is not confirmed
                 return True, "verified_live_price", live_p
             return True, "in_stock", deal_p
 
@@ -217,6 +220,9 @@ class PrePostingLiveChecker:
 
                 # Update live verified price on deal
                 deal.current_price = f"₹{live_p:,}"
+                deal.price_verified = True
+                if not enrichment.get("mrp"):
+                    deal.original_price = deal.discount_percent = None  # the feed's own MRP is not confirmed
                 return True, "verified_live_price", live_p
 
         # For non-Amazon (Flipkart, etc.) fast GET check
@@ -338,6 +344,7 @@ def sync_deal_to_remote_bharatbazaro(deal: Deal, score: float = 75.0) -> bool:
         "merchant": (deal.retailer or "Amazon").lower(),
         "category": deal.category or "electronics",
         "price": price_val,
+        "price_verified_at_epoch": int(time.time()) if deal.price_verified else 0,
         "mrp": mrp_val,
         "discount_pct": disc_pct,
         "bank_offer": deal.bank_offer,
@@ -432,6 +439,11 @@ class DealDaemon:
         # 4. User Alert Matching & Instant DM Dispatch
         for d, score in ranked_deals[:10]:
             try:
+                # A price alert is only sent after Amazon's page confirmed the price.
+                if not self.alert_store.get_matching_alerts(d.title, float(parse_rupees(d.current_price) or 0)):
+                    continue
+                if not self.drift_checker.check_deal(d)[0] or not d.price_verified:
+                    continue
                 alert_count = match_and_dispatch_alerts(d, store=self.alert_store, dry_run=self.dry_run)
                 cycle_result["alerts_dispatched"] += alert_count
                 _GLOBAL_METRICS.alerts_sent += alert_count
@@ -487,6 +499,8 @@ class DealDaemon:
                         caption=caption,
                         canonical_product_id=getattr(candidate_deal, "canonical_product_id", None),
                         price=price_num,
+                        price_verified=candidate_deal.price_verified,
+                        mrp=parse_rupees(candidate_deal.original_price),
                         category=candidate_deal.category,
                         agent_score=score,
                     )
@@ -511,6 +525,8 @@ class DealDaemon:
                     _GLOBAL_METRICS.deals_synced += 1
 
                 # Multi-Channel Broadcast for Viral Loot Deals (WhatsApp & Twitter/X)
+                if not candidate_deal.price_verified:
+                    break
                 try:
                     from dealbot.sales_engine.whatsapp_broadcaster import broadcast_loot_to_whatsapp
                     wa_ok, wa_reason = broadcast_loot_to_whatsapp(candidate_deal, dry_run=self.dry_run)
@@ -535,7 +551,7 @@ class DealDaemon:
             last_bundle_date = self.store.get_meta("last_daily_bundle_date")
             if now_ist.hour == 9 and 10 <= now_ist.minute <= 45 and last_bundle_date != today_date:
                 from dealbot.sales_engine.bundles import generate_budget_bundle, format_bundle_telegram_message
-                bundle = generate_budget_bundle(deals, max_price=199, count=5)
+                bundle = generate_budget_bundle([d for d in deals if d.price_verified], max_price=199, count=5)
                 if bundle:
                     b_msg = format_bundle_telegram_message(bundle)
                     chat_id = os.getenv("TELEGRAM_CHAT_ID")

@@ -117,6 +117,19 @@ test("caption adds follow links only when they are provided", () => {
   assert.match(linked, /Telegram https:\/\/t\.me\/example/);
 });
 
+test("a price is posted only when it was read on Amazon in the last 24 hours", () => {
+  const now = Date.now() / 1000;
+  for (const channel of ["telegram", "x", "instagram", "whatsapp"] as const) {
+    for (const epoch of [undefined, 0, now - 25 * 3600]) {
+      const text = captionFor({ ...dove, coupon_text: "Apply ₹50 coupon", price_verified_at_epoch: epoch }, channel);
+      assert.doesNotMatch(text, /₹|% off|coupon/i);
+      assert.match(text, /check today's price on Amazon/);
+      assert.match(text, /^#ad /);
+    }
+    assert.match(captionFor({ ...dove, price_verified_at_epoch: now - 60 }, channel), /₹/);
+  }
+});
+
 test("caption always discloses the affiliate link", () => {
   const text = captionFor(dove, "instagram");
   assert.match(text, /^#ad /);

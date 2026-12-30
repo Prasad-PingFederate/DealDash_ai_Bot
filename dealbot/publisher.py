@@ -134,6 +134,12 @@ class StateStore:
                 "consecutive_oos_count INTEGER DEFAULT 0",
                 "consecutive_spike_count INTEGER DEFAULT 0",
                 "last_verified_at TIMESTAMP",
+                # Set only when `price` itself was read on Amazon; NULL = never confirmed.
+                "price_verified_at TIMESTAMP",
+                # Price at posting time. Repeat-post and price-spike checks compare with this one.
+                "posted_price INTEGER",
+                # MRP read on the same Amazon page as the confirmed price; NULL = that page showed none.
+                "verified_mrp INTEGER",
                 "rating REAL",
                 "review_count INTEGER",
             ]:
@@ -213,7 +219,7 @@ class StateStore:
             # 1. Check direct match on deal_id
             cur = conn.execute(
                 """
-                SELECT deal_id, price, posted_at, datetime('now', ?) as cutoff, datetime('now', ?) as cooldown_cutoff
+                SELECT deal_id, COALESCE(posted_price, price), posted_at, datetime('now', ?) as cutoff, datetime('now', ?) as cooldown_cutoff
                 FROM posted_deals
                 WHERE deal_id = ?
                 ORDER BY posted_at DESC LIMIT 1
@@ -226,7 +232,7 @@ class StateStore:
             if not row and canonical_product_id:
                 cur = conn.execute(
                     """
-                    SELECT deal_id, price, posted_at, datetime('now', ?) as cutoff, datetime('now', ?) as cooldown_cutoff
+                    SELECT deal_id, COALESCE(posted_price, price), posted_at, datetime('now', ?) as cutoff, datetime('now', ?) as cooldown_cutoff
                     FROM posted_deals
                     WHERE canonical_product_id = ? AND posted_at >= datetime('now', ?)
                     ORDER BY posted_at DESC LIMIT 1
@@ -294,7 +300,7 @@ class StateStore:
         with self._connect() as conn:
             cur = conn.execute(
                 """
-                SELECT price FROM posted_deals
+                SELECT COALESCE(posted_price, price) FROM posted_deals
                 WHERE (deal_id = ? OR (canonical_product_id IS NOT NULL AND canonical_product_id = ?))
                   AND posted_at >= datetime('now', ?)
                 ORDER BY posted_at DESC LIMIT 1
@@ -323,9 +329,13 @@ class StateStore:
         effective_price: Optional[int] = None,
         rating: Optional[float] = None,
         review_count: Optional[int] = None,
+        price_verified: bool = False,
+        mrp: Optional[int] = None,
     ):
+        """Record a post. `price` is the price on the Amazon page; the coupon price is only kept as posted_price."""
         valid_prices = [p for p in (price, effective_price) if p is not None and p > 0]
-        stored_price = min(valid_prices) if valid_prices else price
+        posted_price = min(valid_prices) if valid_prices else price
+        stored_price = price if price is not None and price > 0 else posted_price
 
         with self._connect() as conn:
             conn.execute(
@@ -334,9 +344,10 @@ class StateStore:
                     deal_id, retailer, chat_id, message_id, caption, status,
                     category, discount, agent_score, agent_reason,
                     canonical_product_id, price, posted_at, consecutive_oos_count, consecutive_spike_count, last_verified_at,
-                    rating, review_count
+                    rating, review_count, posted_price, verified_mrp, price_verified_at
                 )
-                VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, ?, ?)
+                VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, ?, ?,
+                        ?, ?, CASE WHEN ? THEN CURRENT_TIMESTAMP END)
                 ON CONFLICT(deal_id) DO UPDATE SET
                     retailer=excluded.retailer,
                     chat_id=excluded.chat_id,
@@ -349,6 +360,9 @@ class StateStore:
                     agent_reason=excluded.agent_reason,
                     canonical_product_id=COALESCE(excluded.canonical_product_id, posted_deals.canonical_product_id),
                     price=COALESCE(excluded.price, posted_deals.price),
+                    posted_price=COALESCE(excluded.posted_price, posted_deals.posted_price),
+                    price_verified_at=excluded.price_verified_at,
+                    verified_mrp=excluded.verified_mrp,
                     posted_at=CURRENT_TIMESTAMP,
                     last_verified_at=CURRENT_TIMESTAMP,
                     consecutive_oos_count=0,
@@ -370,6 +384,9 @@ class StateStore:
                     stored_price,
                     rating,
                     review_count,
+                    posted_price,
+                    mrp if price_verified else None,
+                    bool(price_verified),
                 ),
             )
             # When an item is re-posted, update the baseline price and posted_at for all records with the same canonical_product_id
@@ -377,10 +394,11 @@ class StateStore:
                 conn.execute(
                     """
                     UPDATE posted_deals
-                    SET price = ?, posted_at = CURRENT_TIMESTAMP
+                    SET price = ?, posted_price = ?, verified_mrp = ?, posted_at = CURRENT_TIMESTAMP,
+                        price_verified_at = CASE WHEN ? THEN CURRENT_TIMESTAMP END
                     WHERE canonical_product_id = ?
                     """,
-                    (stored_price, canonical_product_id),
+                    (stored_price, posted_price, mrp if price_verified else None, bool(price_verified), canonical_product_id),
                 )
         self.checkpoint()
 
@@ -440,12 +458,27 @@ class StateStore:
                 (deal_id,),
             )
 
+    def save_live_price(self, deal_id: str, enrichment: Dict[str, Any]) -> bool:
+        """Store the price just read on Amazon with its check time. False when the page gave no price."""
+        live_price = enrichment.get("live_price")
+        if not live_price or live_price <= 0:
+            return False
+        self.update_verified_deal(
+            deal_id,
+            price=int(live_price),
+            mrp=enrichment.get("mrp"),
+            discount=enrichment.get("discount_pct"),
+            rating=enrichment.get("rating"),
+            review_count=enrichment.get("review_count"),
+        )
+        return True
+
     def get_recent_active_deals(self, limit: int = 6) -> List[Dict[str, Any]]:
         with self._connect() as conn:
             conn.row_factory = sqlite3.Row
             cur = conn.execute(
                 """
-                SELECT deal_id, retailer, chat_id, message_id, caption, price
+                SELECT deal_id, retailer, chat_id, message_id, caption, COALESCE(posted_price, price) AS price
                 FROM posted_deals
                 WHERE status = 'active' AND message_id IS NOT NULL
                 ORDER BY CASE WHEN last_checked_at IS NULL THEN 0 ELSE 1 END, last_checked_at ASC, posted_at ASC
@@ -456,16 +489,19 @@ class StateStore:
             return [dict(row) for row in cur.fetchall()]
 
     def get_top_live_deals_today(self, limit: int = 5, hours: int = 14) -> List[Dict[str, Any]]:
-        """Query top still-live deals posted in the last N hours, ordered by discount and agent score."""
+        """Top active deals of the last N hours. price/discount are None unless confirmed on Amazon within 24 hours."""
         with self._connect() as conn:
             conn.row_factory = sqlite3.Row
             cur = conn.execute(
                 """
-                SELECT deal_id, retailer, chat_id, message_id, caption, price, discount, agent_score, posted_at, canonical_product_id
+                SELECT deal_id, retailer, chat_id, message_id, caption, agent_score, posted_at, canonical_product_id,
+                       CASE WHEN price_verified_at >= datetime('now', '-24 hours') THEN price END AS price,
+                       CASE WHEN price_verified_at >= datetime('now', '-24 hours') THEN discount END AS discount
                 FROM posted_deals
                 WHERE status = 'active'
                   AND posted_at >= datetime('now', ?)
-                ORDER BY COALESCE(discount, 0) DESC, COALESCE(agent_score, 0) DESC, posted_at DESC
+                ORDER BY CASE WHEN price_verified_at >= datetime('now', '-24 hours') THEN 0 ELSE 1 END,
+                         COALESCE(posted_deals.discount, 0) DESC, COALESCE(agent_score, 0) DESC, posted_at DESC
                 LIMIT ?
                 """,
                 (f"-{hours} hours", limit),
@@ -519,13 +555,16 @@ class StateStore:
         status: str = "active",
         rating: Optional[float] = None,
         review_count: Optional[int] = None,
+        mrp: Optional[int] = None,
     ) -> None:
-        """Update verified price, discount, status and mark last_verified_at / last_checked_at."""
+        """Update a checked deal. price_verified_at and the MRP move only together with a new price."""
         with self._connect() as conn:
             conn.execute(
                 """
                 UPDATE posted_deals
-                SET price = COALESCE(?, price),
+                SET price_verified_at = CASE WHEN ? IS NULL THEN price_verified_at ELSE CURRENT_TIMESTAMP END,
+                    verified_mrp = CASE WHEN ? IS NULL THEN verified_mrp ELSE ? END,
+                    price = COALESCE(?, price),
                     discount = COALESCE(?, discount),
                     status = ?,
                     rating = COALESCE(?, rating),
@@ -534,11 +573,11 @@ class StateStore:
                     last_verified_at = CURRENT_TIMESTAMP
                 WHERE deal_id = ?
                 """,
-                (price, discount, status, rating, review_count, deal_id),
+                (price, price, mrp, price, discount, status, rating, review_count, deal_id),
             )
 
     def get_deals_for_reverification(self, limit: int = 30) -> List[Dict[str, Any]]:
-        """Fetch active deals ordered by least recently verified."""
+        """Fetch active deals ordered by least recently tried, so a blocked page cannot hold the queue."""
         with self._connect() as conn:
             conn.row_factory = sqlite3.Row
             cur = conn.execute(
@@ -548,7 +587,7 @@ class StateStore:
                        canonical_product_id, price, rating, review_count
                 FROM posted_deals
                 WHERE status = 'active'
-                ORDER BY COALESCE(last_verified_at, last_checked_at, posted_at) ASC
+                ORDER BY COALESCE(last_checked_at, posted_at) ASC
                 LIMIT ?
                 """,
                 (limit,),
@@ -962,6 +1001,8 @@ def format_caption(deal: Deal, copywriter: Optional[AICopywriter] = None) -> str
 
     lines.append("")
     lines.append(f"<b>{html.escape(deal.title or 'Deal', quote=False)}</b>")
+    if not price_bits:
+        lines.append(f"👉 Check today's price on {retailer}")
 
     if not (getattr(deal, "effective_price", None) and getattr(deal, "coupon_discount", None)) and deal.original_price:
         lines.append(f"MRP <s>{html.escape(deal.original_price, quote=False)}</s>")
@@ -1046,7 +1087,12 @@ def format_caption(deal: Deal, copywriter: Optional[AICopywriter] = None) -> str
         f'<a href="{html.escape(rd_link, quote=True)}">Reddit</a>'
     )
     lines.append("")
-    if "amazon" in (deal.retailer or "").lower():
+    if "amazon" in (deal.retailer or "").lower() and not price_bits:
+        lines.append(
+            "<i>#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases. "
+            "See the current price and stock on Amazon.</i>"
+        )
+    elif "amazon" in (deal.retailer or "").lower():
         ist_ts = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %b, %I:%M %p IST")
         lines.append(
             f"<i>#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases. "
@@ -1152,6 +1198,8 @@ def send_telegram_deal(deal: Deal, dry_run: bool = True, copywriter: Optional[AI
     if _has_disc and _pct < 25 and _price > 199 and not getattr(deal, "is_loot", False):
         logger.info(f"[Ranking Gate] Blocked low-discount deal ({_pct}% OFF, Rs {_price}): {deal.title}")
         return False, None, ""
+    if not deal.price_verified:
+        deal, copywriter = deal.without_price(), None
     caption = format_caption(deal, copywriter=copywriter)
     if dry_run:
         img_info = f" [Image: {deal.image_url}]" if deal.image_url else ""
@@ -1185,7 +1233,7 @@ def send_telegram_deal(deal: Deal, dry_run: bool = True, copywriter: Optional[AI
     eff_p = getattr(deal, "effective_price", None)
     disp_price = f"{curr_sym}{eff_p:,}" if eff_p else deal.current_price
     disc_part = f" ({deal.discount_percent}% OFF)" if deal.discount_percent else ""
-    buy_text = f"🛒 Grab Deal @ {disp_price}{disc_part}" if disp_price else f"🛒 Buy Now on {deal.retailer or 'Store'}"
+    buy_text = f"🛒 Grab Deal @ {disp_price}{disc_part}" if disp_price else f"🛒 Check price on {deal.retailer or 'Store'}"
     tg_url = deal.url or "#"
     if asin and len(asin) == 10:
         tg_url = _build_amazon_affiliate_url(
@@ -1213,7 +1261,11 @@ def send_telegram_deal(deal: Deal, dry_run: bool = True, copywriter: Optional[AI
             row2.append({"text": "🔥 Today's Loot Deals", "url": "https://bharatbazaro.com/collections/loot-of-the-day.html"})
 
     _bharat_u = f"https://bharatbazaro.com/deal/{asin}.html?utm_source=telegram" if (asin and len(asin) == 10) else "https://bharatbazaro.com/?utm_source=telegram"
-    _wa_txt = f"🔥 LOOT DEAL: {deal.title or 'Deal'}\n💰 Grab @ {disp_price or 'Best Price'}{disc_part}\n📊 Price History & Link: {_bharat_u}"
+    _wa_txt = (
+        f"🔥 LOOT DEAL: {deal.title or 'Deal'}\n💰 Grab @ {disp_price}{disc_part}\n📊 Price History & Link: {_bharat_u}"
+        if disp_price
+        else f"🛒 {deal.title or 'Deal'}\nCheck today's price: {_bharat_u}"
+    )
     
     # Telegram Native Viral Share URL (avoid broken t.me/-100... for private numeric chat IDs)
     _raw_chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
@@ -1224,7 +1276,11 @@ def send_telegram_deal(deal: Deal, dry_run: bool = True, copywriter: Optional[AI
         _deal_tg_url = f"https://t.me/{_raw_chat}"
     else:
         _deal_tg_url = _fallback_link
-    _share_msg = f"🚨 LOOT DEAL ALERT! {deal.title[:80]} at {disp_price}{disc_part}! Check live deal:"
+    _share_msg = (
+        f"🚨 LOOT DEAL ALERT! {deal.title[:80]} at {disp_price}{disc_part}! Check live deal:"
+        if disp_price
+        else f"{deal.title[:80]} - check today's price:"
+    )
     _tg_share = f"https://t.me/share/url?url={urllib.parse.quote(_deal_tg_url)}&text={urllib.parse.quote(_share_msg)}"
 
     row_worth = [
@@ -1335,10 +1391,9 @@ def send_top_live_deals_digest(
     cfg = get_region_config()
     curr_sym = get_currency_symbol()
     partner_tag = get_amazon_tag()
-    ist_ts = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %b, %I:%M %p IST")
 
     lines = [
-        f"🏆 <b>TODAY'S TOP {len(deals)} STILL-LIVE MEGA DEALS</b> 🔥",
+        f"🏆 <b>TODAY'S TOP {len(deals)} DEALS</b> 🔥",
         "",
     ]
     for idx, d in enumerate(deals, start=1):
@@ -1371,8 +1426,8 @@ def send_top_live_deals_digest(
             href_m = re.search(r'href="([^"]+)"', caption)
             aff_url = href_m.group(1) if href_m else "#"
 
-        price_str = f"<b>{curr_sym}{price:,}</b>" if price else ""
-        disc_str = f"({discount}% OFF)" if discount else ""
+        price_str = f"<b>{curr_sym}{price:,}</b>" if price else "Check price on Amazon"
+        disc_str = f"({discount}% OFF)" if price and discount else ""
         lines.append(f"{idx}. <b>{html.escape(title[:65], quote=False)}</b> — {price_str} {disc_str} — <a href=\"{html.escape(aff_url, quote=True)}\"><b>Grab Here</b></a>")
 
     lines.append("")
@@ -1386,7 +1441,7 @@ def send_top_live_deals_digest(
     lines.append("")
     lines.append(
         f"<i>#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases. "
-        f"Product prices and availability are accurate as of {ist_ts} and are subject to change.</i>"
+        f"Prices shown were checked in the last 24 hours and can change. The price on Amazon at checkout applies.</i>"
     )
     lines.append("")
     lines.append(html.escape(format_hinglish_whatsapp_top5(deals), quote=False))
@@ -1437,8 +1492,8 @@ def format_hinglish_whatsapp_top5(deals: list) -> str:
     from dealbot.regions import get_currency_symbol
     curr = get_currency_symbol()
     lines = [
-        "🇮🇳 *Aaj Ke Top 5 Amazon Loot Deals (Abhi Live Hain!)* 🔥",
-        "MRP pe mat khareedo! Dekho aaj ki sabse badi price drops:",
+        "🇮🇳 *Aaj Ke Top 5 Amazon Deals* 🔥",
+        "Kharidne se pehle Amazon par aaj ka price zaroor check karein:",
         "",
     ]
     for idx, d in enumerate(deals[:5], start=1):
@@ -1447,13 +1502,12 @@ def format_hinglish_whatsapp_top5(deals: list) -> str:
         price = d.get("price") or d.get("effective_price") or ""
         disc = d.get("discount") or d.get("discount_percent") or ""
         p_txt = f"{curr}{int(price):,}" if str(price).isdigit() else str(price)
-        d_txt = f" ({disc}% Ki Badi Bachat!)" if disc else ""
-        lines.append(f"{idx}️⃣ *{title}* — Sirf *{p_txt}*{d_txt}")
-    ist_ts = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %b, %I:%M %p IST")
+        d_txt = f" ({disc}% off)" if disc else ""
+        lines.append(f"{idx}️⃣ *{title}* — " + (f"*{p_txt}*{d_txt}" if p_txt else "price Amazon par dekhein"))
     lines.append("")
     lines.append("👉 *Live Price History & Direct Links:* https://bharatbazaro.com/?utm_source=whatsapp_hinglish")
-    lines.append("📲 *Apne Family & Friends WhatsApp Group mein turant forward karein isse pehle stock khatam ho jaye!*")
-    lines.append(f"_#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases. Prices accurate as of {ist_ts}._")
+    lines.append("📲 *Apne Family & Friends WhatsApp Group mein forward karein!*")
+    lines.append("_#ad Affiliate link. As an Amazon Associate I earn from qualifying purchases. Prices can change; the price on Amazon applies._")
     return "\n".join(lines)
 
 

@@ -2,7 +2,7 @@ import http from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildPlan, getAffiliateTag, shouldCapture } from "./src/lib/social-engine.mjs";
+import { buildPlan, getAffiliateTag, hasFreshPrice, shouldCapture } from "./src/lib/social-engine.mjs";
 
 const HOST = "0.0.0.0";
 const PORT = Number(process.env.PORT) || 3000;
@@ -70,8 +70,10 @@ function estimateCommissionInr(deal) {
 
 function buildShareCopy(deal) {
   const title = String(deal?.title || "Amazon Deal").slice(0, 90);
-  const price = formatInr(deal?.effective_price);
   const disc = deal?.effective_discount_pct || deal?.discount_pct || 0;
+  const priceLine = deal && hasFreshPrice(deal)
+    ? `💰 Deal Price: ${formatInr(deal.effective_price)}${disc ? ` (${disc}% OFF)` : ""}`
+    : "👉 Check today's price on Amazon";
   const asin = String(deal?.asin || "").trim().toUpperCase();
   const rawAff = String(deal?.affiliate_url || "").trim();
   const isNonAmazon = Boolean(rawAff) && !/amazon\.|amzn\./i.test(rawAff);
@@ -87,7 +89,7 @@ function buildShareCopy(deal) {
   const discLine = isNonAmazon
     ? "#ad Affiliate link - prices & stock may change quickly."
     : "#ad As an Amazon Associate I earn from qualifying purchases.";
-  return `🔥 ${title}\n💰 Deal Price: ${price}${disc ? ` (${disc}% OFF)` : ""}\n🛒 Grab Deal: ${link}\n📊 Price History: ${page}\n${discLine}`;
+  return `🔥 ${title}\n${priceLine}\n🛒 Grab Deal: ${link}\n📊 Price History: ${page}\n${discLine}`;
 }
 
 function buildRevenueSummary(deals, payableDeals, plan) {

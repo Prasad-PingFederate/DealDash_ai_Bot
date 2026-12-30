@@ -118,6 +118,7 @@ def sweep_expired_deals(store: StateStore, dry_run: bool = True, max_checks: int
                 if enrichment is None:
                     enrichment = enrich_amazon_deal(clean_url)
                 live_price = enrichment.get("live_price")
+                store.save_live_price(deal_id, enrichment)
                 live_effective = enrichment.get("effective_price") or live_price
                 if live_effective and posted_price and posted_price > 0 and live_effective >= int(posted_price * 1.25):
                     spikes = store.increment_spike_count(deal_id)
@@ -134,7 +135,7 @@ def sweep_expired_deals(store: StateStore, dry_run: bool = True, max_checks: int
                             f"Deal {deal_id} first price spike signal (₹{posted_price:,} -> ₹{live_effective:,}). "
                             f"Awaiting 2nd confirmation."
                         )
-                else:
+                elif live_effective:
                     store.reset_spike_count(deal_id)
         else:
             store.touch_checked(deal_id)
@@ -279,28 +280,22 @@ def verify_and_enrich_deal(deal: Deal, store: StateStore, skip_tracker: dict | N
                 or not feed_price
             )
             if live_price and feed_price and not is_unverified_source:
+                # Amazon's own page always wins over the feed, also when it shows the full MRP.
                 if live_price > int(feed_price * 1.20):
-                    # Smart live price discrepancy: if live_price matches feed MRP,
-                    # treat as inconclusive due to datacenter IP showing non-deal price
-                    if feed_mrp and abs(live_price - feed_mrp) / max(feed_mrp, 1) < 0.05:
-                        logger.info(
-                            f"Deal {deal.id}: live price ₹{live_price} matches feed MRP ₹{feed_mrp} "
-                            f"(inconclusive check due to datacenter IP). Applying -8 penalty instead of discarding."
-                        )
-                        deal.score_penalty = getattr(deal, "score_penalty", 0) + 8
-                    else:
-                        logger.info(
-                            f"Skipping {deal.id}: price jumped from ₹{feed_price} to ₹{live_price} (>20% increase)."
-                        )
-                        if skip_tracker is not None:
-                            skip_tracker["jump"] = skip_tracker.get("jump", 0) + 1
-                        deal._verify_skip_reason = "jump"
-                        store.record_event(deal.id, "skipped_price_jumped")
-                        return False
-                else:
-                    deal.current_price = f"₹{live_price:,}"
-            elif live_price and is_unverified_source:
+                    logger.info(
+                        f"Skipping {deal.id}: price jumped from ₹{feed_price} to ₹{live_price} (>20% increase)."
+                    )
+                    if skip_tracker is not None:
+                        skip_tracker["jump"] = skip_tracker.get("jump", 0) + 1
+                    deal._verify_skip_reason = "jump"
+                    store.record_event(deal.id, "skipped_price_jumped")
+                    return False
+            if live_price:
                 deal.current_price = f"₹{live_price:,}"
+                deal.price_verified = True
+                if live_price != feed_price:
+                    # These two lines were written for the feed price.
+                    deal.price_note = deal.price_trend_text = None
 
             # Live title & image backfill
             live_title = enrichment.get("live_title")
@@ -347,11 +342,8 @@ def verify_and_enrich_deal(deal: Deal, store: StateStore, skip_tracker: dict | N
                     deal.coupon_code = enrichment["coupon"]
                 deal.effective_price = enrichment.get("effective_price") or (max(1, live_price - deal.coupon_discount) if live_price else None)
             elif getattr(deal, "coupon_discount", None) and deal.coupon_discount > 0:
-                # Preserve feed-extracted coupon if page scraper missed it
-                if live_price and live_price > deal.coupon_discount:
-                    deal.effective_price = max(1, live_price - deal.coupon_discount)
-                if not getattr(deal, "coupon_text", None):
-                    deal.coupon_text = f"Apply ₹{deal.coupon_discount:,} coupon"
+                # The feed promised a coupon that Amazon's page does not show: do not repeat it.
+                deal.coupon_discount = deal.coupon_text = deal.effective_price = None
             elif enrichment.get("effective_price") is not None:
                 deal.effective_price = enrichment["effective_price"]
 
@@ -427,7 +419,7 @@ def verify_and_enrich_deal(deal: Deal, store: StateStore, skip_tracker: dict | N
             # Record verified price sighting into historical tracker
             canon_id = getattr(deal, "canonical_product_id", None) or deal.id
             verified_price = deal.effective_price if deal.effective_price is not None else live_price
-            if verified_price:
+            if verified_price and deal.price_verified:
                 ctx = store.record_price_sighting(canon_id, verified_price)
                 deal.price_context = ctx.get("status")
                 avg_p = ctx.get("avg_price")
@@ -437,6 +429,9 @@ def verify_and_enrich_deal(deal: Deal, store: StateStore, skip_tracker: dict | N
                     from dealbot.regions import get_currency_symbol
                     curr_sym = get_currency_symbol()
                     deal.price_trend_text = f"📉 Price Trend: {curr_sym}{baseline:,} (Avg) ➔ {curr_sym}{verified_price:,} (Now!)"
+            if deal.price_verified and not live_mrp:
+                # MRP and discount came from the feed only, so they are not published.
+                deal.original_price = deal.discount_percent = deal.effective_discount_pct = None
         return True
     else:
         if is_ai_web_deal:
@@ -610,6 +605,8 @@ def run_once() -> int:
                     agent_reason=picked.reason if picked else None,
                     canonical_product_id=getattr(deal, "canonical_product_id", None),
                     price=post_price,
+                    price_verified=deal.price_verified,
+                    mrp=parse_rupees(deal.original_price),
                     effective_price=eff_price,
                     rating=getattr(deal, "rating", None),
                     review_count=getattr(deal, "review_count", None),
@@ -639,6 +636,8 @@ def run_once() -> int:
                     agent_reason=picked.reason if picked else None,
                     canonical_product_id=getattr(deal, "canonical_product_id", None),
                     price=post_price,
+                    price_verified=deal.price_verified,
+                    mrp=parse_rupees(deal.original_price),
                     effective_price=eff_price,
                     rating=getattr(deal, "rating", None),
                     review_count=getattr(deal, "review_count", None),
@@ -684,6 +683,8 @@ def run_once() -> int:
                     agent_reason=picked.reason if picked else None,
                     canonical_product_id=getattr(deal, "canonical_product_id", None),
                     price=post_price,
+                    price_verified=deal.price_verified,
+                    mrp=parse_rupees(deal.original_price),
                     effective_price=eff_price,
                     rating=getattr(deal, "rating", None),
                     review_count=getattr(deal, "review_count", None),
@@ -703,7 +704,7 @@ def run_once() -> int:
                     except Exception:
                         pass
                 # Multi-channel viral broadcast for top loot / high-EPC deals (safe no-op if disabled)
-                if is_loot or deal_score >= 78:
+                if deal.price_verified and (is_loot or deal_score >= 78):
                     try:
                         from dealbot.sales_engine.whatsapp_broadcaster import broadcast_loot_to_whatsapp
                         broadcast_loot_to_whatsapp(deal, dry_run=dry_run)
@@ -715,7 +716,7 @@ def run_once() -> int:
                     except Exception as _tw_exc:
                         logger.debug(f"Twitter/X broadcast skipped for {deal.id}: {_tw_exc}")
                 time.sleep(post_delay)
-                store.record_event(deal.id, "posted", "checked" if deal.checked else "unverified")
+                store.record_event(deal.id, "posted", "checked" if deal.price_verified else "unverified")
         elif not dry_run:
             store.record_event(deal.id, "send_failed")
 
@@ -781,7 +782,7 @@ def run_once() -> int:
         try:
             from dealbot.sales_engine.bundles import generate_budget_bundle, format_bundle_telegram_message
             from dealbot.publisher import safe_telegram_post
-            bundle = generate_budget_bundle(verified_candidates, max_price=199, count=5)
+            bundle = generate_budget_bundle([d for d in verified_candidates if d.price_verified], max_price=199, count=5)
             bundle_msg = format_bundle_telegram_message(bundle) if bundle else None
             if bundle_msg:
                 b_resp = safe_telegram_post(

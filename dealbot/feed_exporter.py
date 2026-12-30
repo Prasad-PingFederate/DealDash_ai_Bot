@@ -124,6 +124,7 @@ def load_raw_active_deals(
             logger.warning("Could not read live_deals.json in feed_exporter: %s", e)
 
     # 2. Query state.sqlite3 for active deals from posted_deals
+    from dealbot.web_exporter import parse_posted_epoch
     if db_path.exists():
         try:
             with sqlite3.connect(db_path) as conn:
@@ -160,17 +161,24 @@ def load_raw_active_deals(
                     if m_match:
                         mrp_val = float(m_match.group(1).replace(",", ""))
 
+                    price_epoch = parse_posted_epoch(r_dict["price_verified_at"]) if r_dict.get("price_verified_at") else 0
+                    if price_epoch:
+                        mrp_val = float(r_dict.get("verified_mrp") or p_val or 0)  # same Amazon page as the price
+
                     # Extract title from caption
                     title_val = None
                     t_match = re.search(r"🏷️\s*<b>(.*?)</b>", caption)
                     if t_match:
                         title_val = t_match.group(1).strip()
 
-                    # Merge or update into deals_by_asin
+                    # Merge or update into deals_by_asin. A price always travels with its own check time.
                     if asin in deals_by_asin:
                         target = deals_by_asin[asin]
-                        if p_val and float(p_val) > 0:
+                        if p_val and float(p_val) > 0 and price_epoch >= int(target.get("price_verified_at_epoch") or 0):
+                            if float(target.get("list_price") or 0) != float(p_val):
+                                target["effective_price"] = None
                             target["live_price"] = float(p_val)
+                            target["price_verified_at_epoch"] = price_epoch
                         if mrp_val:
                             target["mrp"] = float(mrp_val)
                         if r_dict.get("posted_at"):
@@ -185,6 +193,7 @@ def load_raw_active_deals(
                             "id": deal_id,
                             "title": title_val or f"Amazon Deal {asin}",
                             "live_price": float(p_val) if p_val else 0.0,
+                            "price_verified_at_epoch": price_epoch,
                             "mrp": float(mrp_val) if mrp_val else (float(p_val) if p_val else 0.0),
                             "category": r_dict.get("category") or "General",
                             "affiliate_url": fallback_url,
@@ -323,6 +332,8 @@ def transform_to_canonical_deal(
         "image_url": image_url,
         "base_affiliate_url": base_affiliate_url,
         "video_eligible": video_eligible,
+        # When this price was read on Amazon; 0 = never. updated_at is only the time this file was written.
+        "price_verified_at_epoch": int(raw_deal.get("price_verified_at_epoch") or 0),
         "updated_at": updated_at_str,
     }
 

@@ -178,8 +178,8 @@ def test_verify_and_enrich_deal_allows_unrated_items(tmp_path):
 
 # ── 3. SMART LIVE PRICE DISCREPANCY HANDLING ──────────────────────────────────
 
-def test_smart_live_price_discrepancy_datacenter_mrp_match(tmp_path):
-    """When Amazon live price matches feed MRP (datacenter IP issue), do not discard; apply -8 penalty."""
+def test_live_price_wins_when_it_shows_the_full_mrp(tmp_path):
+    """Amazon shows the full MRP while the feed promises a discount: Amazon is right, the deal is over."""
     db_file = tmp_path / "test_discrepancy.sqlite3"
     store = StateStore(str(db_file))
 
@@ -209,11 +209,9 @@ def test_smart_live_price_discrepancy_datacenter_mrp_match(tmp_path):
 
     with patch("dealbot.main.inspect_stock", return_value="in_stock"), \
          patch("dealbot.main.enrich_amazon_deal", return_value=enrichment_data):
-        valid = verify_and_enrich_deal(deal, store)
-        assert valid is True
-        assert getattr(deal, "score_penalty", 0) == 8
-        # Feed price preserved rather than overwritten by inflated MRP
-        assert deal.current_price == "₹1,499"
+        assert verify_and_enrich_deal(deal, store) is False
+        assert deal._verify_skip_reason == "jump"
+        assert deal.price_verified is False
 
 
 # ── 4. PACING GATE LOCKING ON EMPTY CYCLES ─────────────────────────────────────
