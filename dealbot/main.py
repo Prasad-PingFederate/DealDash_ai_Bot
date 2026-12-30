@@ -293,9 +293,8 @@ def verify_and_enrich_deal(deal: Deal, store: StateStore, skip_tracker: dict | N
             if live_price:
                 deal.current_price = f"₹{live_price:,}"
                 deal.price_verified = True
-                if live_price != feed_price:
-                    # These two lines were written for the feed price.
-                    deal.price_note = deal.price_trend_text = None
+                # Both lines were written from feed prices nobody checked.
+                deal.price_note = deal.price_trend_text = None
 
             # Live title & image backfill
             live_title = enrichment.get("live_title")

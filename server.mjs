@@ -168,8 +168,9 @@ function renderDashboard() {
     .map((slot) => {
       const d = slot.deal;
       const title = d ? escapeHtml(d.title) : "No eligible deal in queue";
-      const price = d ? formatInr(d.effective_price) : "—";
-      const disc = d?.effective_discount_pct || d?.discount_pct || 0;
+      const fresh = Boolean(d) && hasFreshPrice(d);
+      const price = fresh ? formatInr(d.effective_price) : d ? "Not checked" : "—";
+      const disc = fresh ? d.effective_discount_pct || d.discount_pct || 0 : 0;
       const asin = d?.asin ? escapeHtml(d.asin) : "—";
       const estComm = d ? estimateCommissionInr(d) : 0;
       const ratePct = d ? Math.round(estimateCommissionRate(d) * 100) : 0;
@@ -195,6 +196,7 @@ function renderDashboard() {
 
   const dealRows = topDeals
     .map((d) => {
+      const fresh = hasFreshPrice(d);
       const disc = d.effective_discount_pct || d.discount_pct || 0;
       const estComm = estimateCommissionInr(d);
       const ratePct = Math.round(estimateCommissionRate(d) * 100);
@@ -205,9 +207,9 @@ function renderDashboard() {
             <div class="deal-title">${escapeHtml(d.title || "Untitled Deal")}</div>
             <div class="deal-sub">${escapeHtml(d.brand || "Amazon")} · ${escapeHtml(d.category || "General")} · ${escapeHtml(d.asin || "")}</div>
           </td>
-          <td class="num"><strong>${formatInr(d.effective_price)}</strong></td>
-          <td class="num muted">${formatInr(d.mrp)}</td>
-          <td class="num"><span class="disc">${escapeHtml(disc)}%</span></td>
+          <td class="num"><strong>${fresh ? formatInr(d.effective_price) : "Not checked"}</strong></td>
+          <td class="num muted">${fresh ? formatInr(d.mrp) : "—"}</td>
+          <td class="num">${fresh ? `<span class="disc">${escapeHtml(disc)}%</span>` : "—"}</td>
           <td class="num"><span class="comm">₹${estComm.toFixed(0)}</span> <span class="deal-sub">(${ratePct}%)</span></td>
           <td class="num"><button type="button" class="copy-btn compact" data-copy="${shareText}">Copy</button></td>
         </tr>`;
