@@ -1,6 +1,6 @@
 {
-  "generated_at_ist": "2026-12-30 09:54 IST",
-  "generated_at_epoch": 1798604686,
+  "generated_at_ist": "2026-12-30 13:55 IST",
+  "generated_at_epoch": 1798619104,
   "top_loot_summary": [
     {
       "asin": "B09C63T5V3",
@@ -91,7 +91,7 @@
     "rating": 4.5,
     "review_count": 89000,
     "score": 75,
-    "buy_confidence": 95,
+    "buy_confidence": 99,
     "price_context": "normal",
     "historical_min": 299,
     "historical_avg": 299,
@@ -110,44 +110,44 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1798604618,
+    "posted_at_epoch": 1798619076,
     "price_verified_at_epoch": 0,
-    "last_verified_at_epoch": 1798604618,
-    "last_verified_at_ist": "2026-12-30 09:53 IST",
+    "last_verified_at_epoch": 1798619076,
+    "last_verified_at_ist": "2026-12-30 13:54 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1798604618,
-    "updated_at_ist": "2026-12-30 09:53 IST"
+    "updated_at": 1798619076,
+    "updated_at_ist": "2026-12-30 13:54 IST"
   },
   "best_tier1_deal": {
-    "id": "amazon:B07B4Z0Q3G",
-    "asin": "B07B4Z0Q3G",
-    "title": "Surf Excel Matic Front Load Liquid Detergent Pouch 2 Litre Refill Pack",
-    "brand": "Surf Excel",
+    "id": "amazon:B08HN6PCDK",
+    "asin": "B08HN6PCDK",
+    "title": "Garnier Skin Naturals Bright Complete Vitamin C Booster Face Serum 30ml",
+    "brand": "Garnier",
     "brand_tier": "tier1",
     "category": "Personal Care & Grocery",
-    "image_url": "https://m.media-amazon.com/images/P/B07B4Z0Q3G.jpg",
-    "affiliate_url": "https://www.amazon.in/dp/B07B4Z0Q3G?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-    "mrp": 700,
-    "list_price": 399,
-    "effective_price": 399,
+    "image_url": "https://m.media-amazon.com/images/P/B08HN6PCDK.jpg",
+    "affiliate_url": "https://www.amazon.in/dp/B08HN6PCDK?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+    "mrp": 599,
+    "list_price": 369,
+    "effective_price": 369,
     "coupon_discount": null,
     "coupon_text": null,
     "promo_code": null,
     "bank_offer": null,
-    "discount_pct": 43,
-    "effective_discount_pct": 43,
-    "savings_inr": 301,
-    "rating": 4.5,
-    "review_count": 78000,
+    "discount_pct": 38,
+    "effective_discount_pct": 38,
+    "savings_inr": 230,
+    "rating": 4.2,
+    "review_count": 48900,
     "score": 75,
     "buy_confidence": 99,
     "price_context": "normal",
-    "historical_min": 399,
-    "historical_avg": 399,
-    "historical_max": 399,
+    "historical_min": 369,
+    "historical_avg": 369,
+    "historical_max": 369,
     "is_loot": false,
     "is_diwali_steal": false,
     "is_cookie_magnet": true,
@@ -157,21 +157,21 @@
     "extra_offers": [],
     "claim_steps": [
       "🛒 Click 'Grab Deal' to open the official Amazon India product page.",
-      "🎉 Complete checkout at the effective deal price of ₹399!"
+      "🎉 Complete checkout at the effective deal price of ₹369!"
     ],
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1798604664,
+    "posted_at_epoch": 1798619076,
     "price_verified_at_epoch": 0,
-    "last_verified_at_epoch": 1798604664,
-    "last_verified_at_ist": "2026-12-30 09:54 IST",
+    "last_verified_at_epoch": 1798619076,
+    "last_verified_at_ist": "2026-12-30 13:54 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1798604664,
-    "updated_at_ist": "2026-12-30 09:54 IST"
+    "updated_at": 1798619076,
+    "updated_at_ist": "2026-12-30 13:54 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -182,18 +182,18 @@
       "deal_url": "https://bharatbazaro.com/deal/B0C46DW3KH.html"
     },
     "electronics": {
-      "asin": "B0CGM17GYC",
-      "title": "GoPro HERO12 Black Waterproof Action Camera with Front LCD and Touch Screen",
-      "effective_price": 34990,
-      "discount_pct": 22,
-      "deal_url": "https://bharatbazaro.com/deal/B0CGM17GYC.html"
+      "asin": "B08HMWZB8B",
+      "title": "Zebronics Zeb-Sound Feast 500 70W Bluetooth Party Speaker with RGB",
+      "effective_price": 3999,
+      "discount_pct": 60,
+      "deal_url": "https://bharatbazaro.com/deal/B08HMWZB8B.html"
     },
     "home": {
-      "asin": "B0BDJ6ZPH3",
-      "title": "Havells Instanio 3-Litre Instant Water Heater Geyser with LED Indicator",
-      "effective_price": 3199,
-      "discount_pct": 47,
-      "deal_url": "https://bharatbazaro.com/deal/B0BDJ6ZPH3.html"
+      "asin": "B0BF54979C",
+      "title": "Prestige Iris 750 Watt Mixer Grinder with 3 Stainless Steel Jars and Juicer Jar",
+      "effective_price": 2899,
+      "discount_pct": 53,
+      "deal_url": "https://bharatbazaro.com/deal/B0BF54979C.html"
     },
     "fashion": {
       "asin": "B08V5Q4X1A",
@@ -203,17 +203,17 @@
       "deal_url": "https://bharatbazaro.com/deal/B08V5Q4X1A.html"
     },
     "grocery": {
-      "asin": "B07B4Z0Q3G",
-      "title": "Surf Excel Matic Front Load Liquid Detergent Pouch 2 Litre Refill Pack",
-      "effective_price": 399,
-      "discount_pct": 43,
-      "deal_url": "https://bharatbazaro.com/deal/B07B4Z0Q3G.html"
+      "asin": "B08HN6PCDK",
+      "title": "Garnier Skin Naturals Bright Complete Vitamin C Booster Face Serum 30ml",
+      "effective_price": 369,
+      "discount_pct": 38,
+      "deal_url": "https://bharatbazaro.com/deal/B08HN6PCDK.html"
     }
   },
   "market_stats": {
-    "total_deals": 152,
-    "loot_count": 11,
+    "total_deals": 150,
+    "loot_count": 8,
     "max_discount_pct": 83,
-    "total_savings_inr": 486551
+    "total_savings_inr": 467390
   }
 }

@@ -242,6 +242,10 @@ def verify_and_enrich_deal(deal: Deal, store: StateStore, skip_tracker: dict | N
     if single_fetch_amazon:
         enrichment = enrich_amazon_deal(clean_fetch_url)
         status = enrichment.get("stock_status", "unknown")
+        if skip_tracker is not None:
+            d_reason = enrichment.get("diag_reason") or ("unknown" if status == "unknown" else status)
+            diag_map = skip_tracker.setdefault("probe_diag", {})
+            diag_map[d_reason] = diag_map.get(d_reason, 0) + 1
     else:
         status = inspect_stock(clean_fetch_url)
 
@@ -264,6 +268,10 @@ def verify_and_enrich_deal(deal: Deal, store: StateStore, skip_tracker: dict | N
         if is_amazon_url:
             if enrichment is None:
                 enrichment = enrich_amazon_deal(clean_fetch_url)
+                if skip_tracker is not None:
+                    d_reason = enrichment.get("diag_reason") or ("unknown" if not enrichment.get("live_price") else "ok")
+                    diag_map = skip_tracker.setdefault("probe_diag", {})
+                    diag_map[d_reason] = diag_map.get(d_reason, 0) + 1
             live_price = enrichment.get("live_price")
             if is_ai_web_deal and (not live_price or live_price <= 0):
                 logger.info(f"Skipping AI Web Search deal {deal.id}: missing verified live Amazon price.")
@@ -293,9 +301,8 @@ def verify_and_enrich_deal(deal: Deal, store: StateStore, skip_tracker: dict | N
             if live_price:
                 deal.current_price = f"₹{live_price:,}"
                 deal.price_verified = True
-                if live_price != feed_price:
-                    # These two lines were written for the feed price.
-                    deal.price_note = deal.price_trend_text = None
+                # Both lines were written from feed prices nobody checked.
+                deal.price_note = deal.price_trend_text = None
 
             # Live title & image backfill
             live_title = enrichment.get("live_title")
@@ -441,6 +448,8 @@ def verify_and_enrich_deal(deal: Deal, store: StateStore, skip_tracker: dict | N
             deal._verify_skip_reason = "unverified_stock"
             store.record_event(deal.id, "skipped_aiweb_unverified_stock")
             return False
+        if skip_tracker is not None:
+            skip_tracker["stock_unknown"] = skip_tracker.get("stock_unknown", 0) + 1
         store.record_event(deal.id, "stock_unknown")
         return True
 
@@ -540,7 +549,8 @@ def run_once() -> int:
     verified_candidates = []
     enriched_tried = 0
     enriched_ok = 0
-    skip_tracker = {"oos": 0, "jump": 0, "low_rating": 0, "low_discount": 0}
+    price_verified_ok = 0
+    skip_tracker = {"oos": 0, "jump": 0, "low_rating": 0, "low_discount": 0, "stock_unknown": 0, "probe_diag": {}}
 
     if check_stock:
         for candidate in fresh:
@@ -550,10 +560,13 @@ def run_once() -> int:
             if verify_and_enrich_deal(candidate, store, skip_tracker=skip_tracker):
                 verified_candidates.append(candidate)
                 enriched_ok += 1
+                if getattr(candidate, "price_verified", False):
+                    price_verified_ok += 1
     else:
         verified_candidates = fresh
         enriched_tried = len(verified_candidates)
         enriched_ok = len(verified_candidates)
+        price_verified_ok = sum(1 for c in verified_candidates if getattr(c, "price_verified", False))
 
     # Stage 3: Re-score enriched survivors and pick final posts via DealAgent
     plan = None
@@ -731,11 +744,14 @@ def run_once() -> int:
     from dealbot.session import mark_cycle
     mark_cycle(posted_count=posted_count)
 
+    diag_map = skip_tracker.get("probe_diag") or {}
+    diag_str = ", ".join(f"{k}={v}" for k, v in sorted(diag_map.items())) if diag_map else "none"
     funnel_summary = (
         f"[FUNNEL] Raw: {len(deals)} | Unposted: {len(fresh)} | "
-        f"Enriched: {enriched_ok}/{enriched_tried} (OOS:{skip_tracker['oos']}, "
+        f"Enriched: {enriched_ok}/{enriched_tried} (PriceVerified:{price_verified_ok}, "
+        f"StockUnknown:{skip_tracker.get('stock_unknown', 0)}, OOS:{skip_tracker['oos']}, "
         f"PriceJump:{skip_tracker['jump']}, LowRating:{skip_tracker['low_rating']}, "
-        f"LowDisc:{skip_tracker.get('low_discount', 0)}) | "
+        f"LowDisc:{skip_tracker.get('low_discount', 0)}) | ProbeDiag: {diag_str} | "
         f"Selected: {len(queue)} (SoftFloor:{soft_floor_used}) | Posted: {posted_count}"
     )
     logger.info(funnel_summary)
