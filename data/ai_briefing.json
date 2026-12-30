@@ -1,6 +1,6 @@
 {
-  "generated_at_ist": "2026-12-30 14:40 IST",
-  "generated_at_epoch": 1798621803,
+  "generated_at_ist": "2026-12-30 15:45 IST",
+  "generated_at_epoch": 1798625704,
   "top_loot_summary": [
     {
       "asin": "B09C63T5V3",
@@ -116,46 +116,46 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1798619208,
+    "posted_at_epoch": 1798621804,
     "price_verified_at_epoch": 0,
-    "last_verified_at_epoch": 1798619208,
-    "last_verified_at_ist": "2026-12-30 13:56 IST",
-    "age_hours": 0.7,
+    "last_verified_at_epoch": 1798621804,
+    "last_verified_at_ist": "2026-12-30 14:40 IST",
+    "age_hours": 1.1,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1798619208,
-    "updated_at_ist": "2026-12-30 13:56 IST"
+    "updated_at": 1798621804,
+    "updated_at_ist": "2026-12-30 14:40 IST"
   },
   "best_tier1_deal": {
-    "id": "amazon:B0BYN1W59M",
+    "id": "amazon:B01M33555E",
     "store": "amazon",
-    "asin": "B0BYN1W59M",
-    "title": "TP-Link Archer AX12 WiFi 6 Dual Band Gigabit Wireless Router (1500 Mbps)",
-    "brand": "TP-Link",
+    "asin": "B01M33555E",
+    "title": "Tommy Hilfiger Mens Leather Reversible Belt with Metal Pin Buckle",
+    "brand": "Tommy Hilfiger",
     "brand_tier": "tier1",
-    "category": "Laptops & Computing",
-    "image_url": "https://m.media-amazon.com/images/P/B0BYN1W59M.jpg",
-    "affiliate_url": "https://www.amazon.in/dp/B0BYN1W59M?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-    "mrp": 5999,
+    "category": "Fashion & Footwear",
+    "image_url": "https://m.media-amazon.com/images/P/B01M33555E.jpg",
+    "affiliate_url": "https://www.amazon.in/dp/B01M33555E?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+    "mrp": 2999,
     "mrp_verified": true,
-    "list_price": 2299,
-    "effective_price": 2299,
+    "list_price": 1499,
+    "effective_price": 1499,
     "coupon_discount": null,
     "coupon_text": null,
     "promo_code": null,
     "bank_offer": null,
-    "discount_pct": 62,
-    "effective_discount_pct": 62,
-    "savings_inr": 3700,
+    "discount_pct": 50,
+    "effective_discount_pct": 50,
+    "savings_inr": 1500,
     "rating": 4.3,
-    "review_count": 18900,
+    "review_count": 8900,
     "score": 75,
-    "buy_confidence": 99,
+    "buy_confidence": 95,
     "price_context": "normal",
-    "historical_min": 2299,
-    "historical_avg": 2299,
-    "historical_max": 2299,
+    "historical_min": 1499,
+    "historical_avg": 1499,
+    "historical_max": 1499,
     "sighting_count": 1,
     "tracked_days": 1,
     "first_seen_at": "2026-10-30 16:21:23",
@@ -169,21 +169,21 @@
     "extra_offers": [],
     "claim_steps": [
       "🛒 Click 'Grab Deal' to open the official Amazon India product page.",
-      "🎉 Complete checkout at the effective deal price of ₹2,299!"
+      "🎉 Complete checkout at the effective deal price of ₹1,499!"
     ],
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1798621777,
+    "posted_at_epoch": 1798625686,
     "price_verified_at_epoch": 0,
-    "last_verified_at_epoch": 1798621777,
-    "last_verified_at_ist": "2026-12-30 14:39 IST",
+    "last_verified_at_epoch": 1798625686,
+    "last_verified_at_ist": "2026-12-30 15:44 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1798621777,
-    "updated_at_ist": "2026-12-30 14:39 IST"
+    "updated_at": 1798625686,
+    "updated_at_ist": "2026-12-30 15:44 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -194,38 +194,38 @@
       "deal_url": "https://bharatbazaro.com/deal/B0C46DW3KH.html"
     },
     "electronics": {
-      "asin": "B0BYN1W59M",
-      "title": "TP-Link Archer AX12 WiFi 6 Dual Band Gigabit Wireless Router (1500 Mbps)",
-      "effective_price": 2299,
-      "discount_pct": 62,
-      "deal_url": "https://bharatbazaro.com/deal/B0BYN1W59M.html"
+      "asin": "B0CGM17GYC",
+      "title": "GoPro HERO12 Black Waterproof Action Camera with Front LCD and Touch Screen",
+      "effective_price": 34990,
+      "discount_pct": 22,
+      "deal_url": "https://bharatbazaro.com/deal/B0CGM17GYC.html"
     },
     "home": {
-      "asin": "B0BF54979C",
-      "title": "Prestige Iris 750 Watt Mixer Grinder with 3 Stainless Steel Jars and Juicer Jar",
-      "effective_price": 2899,
-      "discount_pct": 53,
-      "deal_url": "https://bharatbazaro.com/deal/B0BF54979C.html"
+      "asin": "B085Z1F1M6",
+      "title": "Cello Opalware Dazzle Tropical Lagoon Dinner Set 35 Pieces (White)",
+      "effective_price": 2199,
+      "discount_pct": 56,
+      "deal_url": "https://bharatbazaro.com/deal/B085Z1F1M6.html"
     },
     "fashion": {
-      "asin": "B08V5Q4X1A",
-      "title": "Nike Mens Revolution 6 Running Shoes (Lightweight & Breathable)",
-      "effective_price": 2499,
-      "discount_pct": 37,
-      "deal_url": "https://bharatbazaro.com/deal/B08V5Q4X1A.html"
+      "asin": "B01M33555E",
+      "title": "Tommy Hilfiger Mens Leather Reversible Belt with Metal Pin Buckle",
+      "effective_price": 1499,
+      "discount_pct": 50,
+      "deal_url": "https://bharatbazaro.com/deal/B01M33555E.html"
     },
     "grocery": {
-      "asin": "B000LAKYX9",
-      "title": "Listerine Cool Mint Mouthwash Liquid 500ml (Pack of 2 Twin Pack Value)",
-      "effective_price": 359,
-      "discount_pct": 35,
-      "deal_url": "https://bharatbazaro.com/deal/B000LAKYX9.html"
+      "asin": "B07V2QJ412",
+      "title": "Cetaphil Gentle Skin Cleanser 500ml for Sensitive Skin with Niacinamide",
+      "effective_price": 549,
+      "discount_pct": 23,
+      "deal_url": "https://bharatbazaro.com/deal/B07V2QJ412.html"
     }
   },
   "market_stats": {
-    "total_deals": 148,
-    "loot_count": 6,
+    "total_deals": 145,
+    "loot_count": 5,
     "max_discount_pct": 83,
-    "total_savings_inr": 408864
+    "total_savings_inr": 395606
   }
 }
