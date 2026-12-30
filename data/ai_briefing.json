@@ -1,6 +1,6 @@
 {
-  "generated_at_ist": "2026-12-30 18:20 IST",
-  "generated_at_epoch": 1798635028,
+  "generated_at_ist": "2026-12-30 19:25 IST",
+  "generated_at_epoch": 1798638911,
   "top_loot_summary": [
     {
       "asin": "B09C63T5V3",
@@ -70,16 +70,16 @@
   ],
   "best_coupon_deal": null,
   "best_under_299": {
-    "id": "amazon:B00B9W3G6X",
+    "id": "amazon:B07YYK13LG",
     "store": "amazon",
-    "asin": "B00B9W3G6X",
-    "title": "Plum Green Tea Alcohol-Free Toner 200ml with Glycolic Acid for Oily Skin",
-    "brand": "Plum",
+    "asin": "B07YYK13LG",
+    "title": "Presto! Oxo-Biodegradable Garbage Bags Medium 30 Bags/Roll (Pack of 6, Total 180 Bags)",
+    "brand": "Presto",
     "brand_tier": "tier1",
     "category": "Personal Care & Grocery",
-    "image_url": "https://m.media-amazon.com/images/P/B00B9W3G6X.jpg",
-    "affiliate_url": "https://www.amazon.in/dp/B00B9W3G6X?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
-    "mrp": 390,
+    "image_url": "https://m.media-amazon.com/images/P/B07YYK13LG.jpg",
+    "affiliate_url": "https://www.amazon.in/dp/B07YYK13LG?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-grid",
+    "mrp": 550,
     "mrp_verified": true,
     "list_price": 299,
     "effective_price": 299,
@@ -87,13 +87,13 @@
     "coupon_text": null,
     "promo_code": null,
     "bank_offer": null,
-    "discount_pct": 23,
-    "effective_discount_pct": 23,
-    "savings_inr": 91,
+    "discount_pct": 46,
+    "effective_discount_pct": 46,
+    "savings_inr": 251,
     "rating": 4.3,
-    "review_count": 32000,
+    "review_count": 64000,
     "score": 75,
-    "buy_confidence": 95,
+    "buy_confidence": 99,
     "price_context": "normal",
     "historical_min": 299,
     "historical_avg": 299,
@@ -104,7 +104,7 @@
     "last_seen_at": "2026-10-30 16:21:23",
     "is_loot": false,
     "is_diwali_steal": false,
-    "is_cookie_magnet": false,
+    "is_cookie_magnet": true,
     "is_daily_essential": true,
     "is_further_drop": false,
     "source_count": 1,
@@ -116,16 +116,16 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1798632303,
+    "posted_at_epoch": 1798638896,
     "price_verified_at_epoch": 0,
-    "last_verified_at_epoch": 1798632303,
-    "last_verified_at_ist": "2026-12-30 17:35 IST",
-    "age_hours": 0.8,
+    "last_verified_at_epoch": 1798638896,
+    "last_verified_at_ist": "2026-12-30 19:24 IST",
+    "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1798632303,
-    "updated_at_ist": "2026-12-30 17:35 IST"
+    "updated_at": 1798638896,
+    "updated_at_ist": "2026-12-30 19:24 IST"
   },
   "best_tier1_deal": {
     "id": "amazon:B083W7V3YB",
@@ -174,16 +174,16 @@
     "expired": false,
     "price_spiked": false,
     "posted_to_telegram": false,
-    "posted_at_epoch": 1798635007,
+    "posted_at_epoch": 1798638896,
     "price_verified_at_epoch": 0,
-    "last_verified_at_epoch": 1798635007,
-    "last_verified_at_ist": "2026-12-30 18:20 IST",
+    "last_verified_at_epoch": 1798638896,
+    "last_verified_at_ist": "2026-12-30 19:24 IST",
     "age_hours": 0.0,
     "trending_score": 75.0,
     "is_new": true,
     "is_fresh": true,
-    "updated_at": 1798635007,
-    "updated_at_ist": "2026-12-30 18:20 IST"
+    "updated_at": 1798638896,
+    "updated_at_ist": "2026-12-30 19:24 IST"
   },
   "category_highlights": {
     "mobiles": {
@@ -201,31 +201,31 @@
       "deal_url": "https://bharatbazaro.com/deal/B083W7V3YB.html"
     },
     "home": {
-      "asin": "B01M33555X",
-      "title": "Tresemme Keratin Smooth Shampoo with Argan Oil & Keratin, 1 Litre Mega Pump Bottle",
-      "effective_price": 449,
-      "discount_pct": 50,
-      "deal_url": "https://bharatbazaro.com/deal/B01M33555X.html"
+      "asin": "B08VNY6TMH",
+      "title": "Leader Gladiator 26t Mountain Bike Multispeed (21 Speed) Gear Cycle | Free Pan India Installation| Front Suspension and Disc Brake (26T, SEA Green Black)",
+      "effective_price": 6938,
+      "discount_pct": null,
+      "deal_url": "https://bharatbazaro.com/deal/B08VNY6TMH.html"
     },
     "fashion": {
-      "asin": "B08V5Q4X1A",
-      "title": "Nike Mens Revolution 6 Running Shoes (Lightweight & Breathable)",
-      "effective_price": 2499,
-      "discount_pct": 37,
-      "deal_url": "https://bharatbazaro.com/deal/B08V5Q4X1A.html"
+      "asin": "B008A2796G",
+      "title": "Fossil Grant Chronograph Dark Brown Leather Strap Mens Watch",
+      "effective_price": 6995,
+      "discount_pct": 50,
+      "deal_url": "https://bharatbazaro.com/deal/B008A2796G.html"
     },
     "grocery": {
-      "asin": "B08NVPSCQZ",
-      "title": "Minimalist 10% Niacinamide Face Serum with Zinc for Blemishes & Dark Spots, 30ml",
-      "effective_price": 399,
-      "discount_pct": 33,
-      "deal_url": "https://bharatbazaro.com/deal/B08NVPSCQZ.html"
+      "asin": "B07YYK13LG",
+      "title": "Presto! Oxo-Biodegradable Garbage Bags Medium 30 Bags/Roll (Pack of 6, Total 180 Bags)",
+      "effective_price": 299,
+      "discount_pct": 46,
+      "deal_url": "https://bharatbazaro.com/deal/B07YYK13LG.html"
     }
   },
   "market_stats": {
-    "total_deals": 142,
-    "loot_count": 1,
+    "total_deals": 141,
+    "loot_count": 0,
     "max_discount_pct": 83,
-    "total_savings_inr": 354605
+    "total_savings_inr": 344233
   }
 }
