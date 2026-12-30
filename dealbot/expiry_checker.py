@@ -388,12 +388,16 @@ def enrich_amazon_deal(url: str, timeout: int = 8) -> dict:
         "extra_offers": [],
         "hi_res_image": None,
         "live_title": None,
+        "http_status": None,
+        "diag_reason": None,
     }
     if not url:
         result["stock_status"] = "out_of_stock"
+        result["diag_reason"] = "empty_url"
         return result
     if is_blocked_self_fetch_url(url):
         logger.debug("Skipping Amazon enrichment for self/redirector host: %s", url)
+        result["diag_reason"] = "blocked_self_fetch"
         return result
 
     fetch_url = strip_affiliate_tracking_for_fetch(url)
@@ -401,17 +405,21 @@ def enrich_amazon_deal(url: str, timeout: int = 8) -> dict:
         headers = dict(DEFAULT_STOCK_HEADERS)
         headers["User-Agent"] = random.choice(CHROME_USER_AGENTS)
         resp = requests.get(fetch_url, headers=headers, timeout=timeout, allow_redirects=True)
+        result["http_status"] = resp.status_code
         if resp.status_code in [404, 410]:
             result["stock_status"] = "out_of_stock"
+            result["diag_reason"] = f"http_{resp.status_code}"
             return result
         if resp.status_code in [403, 429, 503] or resp.status_code != 200:
             result["stock_status"] = "unknown"
+            result["diag_reason"] = f"http_{resp.status_code}"
             return result
 
         text = resp.text
         # Explicit bot/CAPTCHA detection
         if any(p.search(text[:80000]) for p in CAPTCHA_PATTERNS):
             result["stock_status"] = "unknown"
+            result["diag_reason"] = "captcha"
             return result
 
         # Check stock status
@@ -419,6 +427,7 @@ def enrich_amazon_deal(url: str, timeout: int = 8) -> dict:
         buyable = bool(re.search(r"add to cart|buy now|(?<!back )in stock", text[:80000], re.IGNORECASE))
         if oos_matched and not buyable:
             result["stock_status"] = "out_of_stock"
+            result["diag_reason"] = "oos"
             return result
         elif buyable:
             result["stock_status"] = "in_stock"
@@ -664,9 +673,17 @@ def enrich_amazon_deal(url: str, timeout: int = 8) -> dict:
                 except Exception:
                     pass
 
+        if result.get("live_price"):
+            result["diag_reason"] = "ok" if result.get("mrp") else "ok_no_mrp"
+        elif not price_html:
+            result["diag_reason"] = "no_price_block"
+        else:
+            result["diag_reason"] = "no_price_match"
+
         return result
     except requests.RequestException as e:
         logger.warning(f"Enrichment request failed for {url}: {e}")
+        result["diag_reason"] = "request_error"
         return result
 
 
