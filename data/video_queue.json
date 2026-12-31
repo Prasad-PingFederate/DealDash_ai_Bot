@@ -5,13 +5,13 @@
     "brand": "Fossil",
     "has_real_title": true,
     "category": "Fashion & Footwear",
-    "mrp": 13995,
-    "mrp_verified": true,
+    "mrp": 6995,
+    "mrp_verified": false,
     "live_price": 6995,
     "coupon_discount": 0,
     "effective_price": 6995,
     "discount_pct": 50.0,
-    "savings_inr": 7000.0,
+    "savings_inr": 0,
     "sighting_count": 1,
     "tracked_days": 1,
     "price_context": "normal",
@@ -23,7 +23,7 @@
     "base_affiliate_url": "https://www.amazon.in/dp/B008A2796G?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
     "video_eligible": true,
     "price_verified_at_epoch": 0,
-    "updated_at": "2026-12-30T13:55:11Z"
+    "updated_at": "2026-12-31T03:11:13Z"
   },
   {
     "asin": "B0CHX24XGQ",
@@ -49,7 +49,7 @@
     "base_affiliate_url": "https://www.amazon.in/dp/B0CHX24XGQ?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
     "video_eligible": true,
     "price_verified_at_epoch": 0,
-    "updated_at": "2026-12-30T13:55:11Z"
+    "updated_at": "2026-12-31T03:11:13Z"
   },
   {
     "asin": "B0B3C9L764",
@@ -75,6 +75,6 @@
     "base_affiliate_url": "https://www.amazon.in/dp/B0B3C9L764?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
     "video_eligible": true,
     "price_verified_at_epoch": 0,
-    "updated_at": "2026-12-30T13:55:11Z"
+    "updated_at": "2026-12-31T03:11:13Z"
   }
 ]
