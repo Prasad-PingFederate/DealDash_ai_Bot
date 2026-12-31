@@ -420,6 +420,8 @@ def enrich_amazon_deal(url: str, timeout: int = 8) -> dict:
         "hi_res_image": None,
         "live_title": None,
         "blocked": False,
+        "http_status": None,
+        "diag_reason": None,
     }
     if not url:
         result["stock_status"] = "out_of_stock"
@@ -446,15 +448,27 @@ def enrich_amazon_deal(url: str, timeout: int = 8) -> dict:
             return result
 
         text = resp.text
+        text_head_lower = text[:80000].lower()
+        # Explicit soft-404 / non-existent Amazon product page check
+        if (
+            "not a functioning page" in text_head_lower
+            or "looking for something?" in text_head_lower
+            or "dogs of amazon" in text_head_lower
+        ):
+            result["stock_status"] = "out_of_stock"
+            result["diag_reason"] = "soft_404"
+            return result
         # Explicit bot/CAPTCHA detection (never bypass — flag clearly for health diagnostics)
         if any(p.search(text[:80000]) for p in CAPTCHA_PATTERNS):
             result["stock_status"] = "unknown"
             result["blocked"] = True
+            result["diag_reason"] = "captcha"
             return result
 
         # Check stock status across targeted availability DOM blocks & full HTML
         result["stock_status"] = _detect_amazon_stock_status(text)
         if result["stock_status"] == "out_of_stock":
+            result["diag_reason"] = "oos"
             return result
 
         # 0. Live Product Title Extraction

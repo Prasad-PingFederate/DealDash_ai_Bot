@@ -71,11 +71,19 @@ def test_live_price_replaces_the_feed_price_and_is_marked_confirmed(store):
     assert deal.coupon_discount is None and deal.effective_price is None
 
 
-def test_blocked_check_never_confirms_a_price(store):
+def test_blocked_check_never_confirms_a_price(store, monkeypatch):
     deal = _deal()
+    monkeypatch.delenv("ALLOW_UNKNOWN_STOCK_POST", raising=False)
     with patch("dealbot.main.inspect_stock", return_value="unknown"):
-        assert verify_and_enrich_deal(deal, store) is True
+        assert verify_and_enrich_deal(deal, store) is False
     assert deal.price_verified is False
+
+    # Even if explicitly allowed to post unknown stock, price stays unconfirmed.
+    deal2 = _deal()
+    monkeypatch.setenv("ALLOW_UNKNOWN_STOCK_POST", "true")
+    with patch("dealbot.main.inspect_stock", return_value="unknown"):
+        assert verify_and_enrich_deal(deal2, store) is True
+    assert deal2.price_verified is False
 
 
 def test_recheck_saves_the_real_price_and_time(store):

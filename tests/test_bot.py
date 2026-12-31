@@ -49,6 +49,7 @@ def test_retailer_filtering_only_amazon(monkeypatch, tmp_path):
         encoding="utf-8"
     )
     monkeypatch.setenv("LOCAL_DEALS_FILE", str(deals_file))
+    monkeypatch.setenv("USE_LOCAL_SEED_DEALS", "true")
     
     # 1. With ALLOWED_RETAILERS=Amazon
     monkeypatch.setenv("ALLOWED_RETAILERS", "Amazon")

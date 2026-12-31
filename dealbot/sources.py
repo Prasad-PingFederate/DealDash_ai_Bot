@@ -848,10 +848,15 @@ def load_local_deals(filepath: Union[str, Path]) -> List[Deal]:
         if not item.get("title") or not item.get("url"):
             continue
         aff_url, auto_id, auto_retailer = expand_and_convert_url(item["url"])
+        raw_id = str(item.get("id") or auto_id)
+        # Skip suffixed duplicate/fabricated Amazon IDs (e.g. amz-B08T1V3KCQ2..6)
+        if raw_id.startswith("amz-") and not re.fullmatch(r"amz-[A-Z0-9]{10}", raw_id, re.IGNORECASE):
+            logger.warning("Skipping invalid/suffixed Amazon seed ID: %s", raw_id)
+            continue
         asin_m = AMAZON_ASIN_REGEX.search(aff_url)
         asin_clean = asin_m.group(1).upper() if asin_m else None
         deal = Deal(
-            id=str(item.get("id") or auto_id),
+            id=raw_id,
             retailer=item.get("retailer") or auto_retailer,
             title=clean_title(item["title"]),
             url=aff_url,
@@ -933,15 +938,19 @@ def collect_all_deals() -> List[Deal]:
                 seen_ids.add(d.id)
                 deals.append(d)
 
-    # 3. Local manual fallback deals
-    local_file = os.getenv("LOCAL_DEALS_FILE", "data/deals.json")
-    path = Path(local_file)
-    if not path.is_absolute():
-        path = get_project_root() / path
-    for d in load_local_deals(path):
-        if d.id not in seen_ids and d.is_valid():
-            seen_ids.add(d.id)
-            deals.append(d)
+    # 3. Local manual fallback deals (DISABLED by default: data/deals.json contains stale/fabricated seed ASINs
+    # that caused invalid Amazon product links in Telegram. Enable only explicitly via USE_LOCAL_SEED_DEALS=true.)
+    if os.getenv("USE_LOCAL_SEED_DEALS", "false").lower() in ("true", "1", "yes"):
+        local_file = os.getenv("LOCAL_DEALS_FILE", "data/deals.json")
+        path = Path(local_file)
+        if not path.is_absolute():
+            path = get_project_root() / path
+        for d in load_local_deals(path):
+            if d.id not in seen_ids and d.is_valid():
+                seen_ids.add(d.id)
+                deals.append(d)
+    else:
+        logger.info("Skipping static local seed file (USE_LOCAL_SEED_DEALS=false) to prevent invalid Telegram links.")
 
     # Filter by allowed retailers:
     # 1. Respect explicit ALLOWED_RETAILERS if set (e.g. ALLOWED_RETAILERS=Amazon)

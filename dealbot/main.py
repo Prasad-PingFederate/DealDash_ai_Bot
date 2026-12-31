@@ -451,6 +451,12 @@ def verify_and_enrich_deal(deal: Deal, store: StateStore, skip_tracker: dict | N
         if skip_tracker is not None:
             skip_tracker["stock_unknown"] = skip_tracker.get("stock_unknown", 0) + 1
         store.record_event(deal.id, "stock_unknown")
+        # Do NOT post unverified Amazon URLs to Telegram when live product existence couldn't be confirmed
+        # (prevents 404/invalid links from reaching subscribers).
+        if is_amazon_url and os.getenv("ALLOW_UNKNOWN_STOCK_POST", "false").lower() not in ("true", "1", "yes"):
+            logger.info(f"Skipping {deal.id}: Amazon product existence unverified (status=unknown).")
+            deal._verify_skip_reason = "unverified_stock"
+            return False
         return True
 
 
