@@ -1,5 +1,31 @@
 [
   {
+    "asin": "B0FBRGKXHG",
+    "title": "Oneplus Wireless Neckband Playback Enhancement",
+    "brand": "Oneplus",
+    "has_real_title": true,
+    "category": "Mobiles & Accessories",
+    "mrp": 1890,
+    "mrp_verified": false,
+    "live_price": 1890,
+    "coupon_discount": 0,
+    "effective_price": 1890,
+    "discount_pct": 0.0,
+    "savings_inr": 0,
+    "sighting_count": 1,
+    "tracked_days": 1,
+    "price_context": "normal",
+    "commission_rate": 0.015,
+    "expected_commission": 28.35,
+    "epc_score": 0.0,
+    "rating": 4.2,
+    "image_url": "https://m.media-amazon.com/images/I/51vT4GzBObL._SL1500_.jpg",
+    "base_affiliate_url": "https://www.amazon.in/dp/B0FBRGKXHG?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
+    "video_eligible": true,
+    "price_verified_at_epoch": 1798690551,
+    "updated_at": "2026-12-31T04:16:15Z"
+  },
+  {
     "asin": "B008A2796G",
     "title": "Fossil Grant Chronograph Dark Brown Leather Strap Mens Watch",
     "brand": "Fossil",
@@ -23,7 +49,7 @@
     "base_affiliate_url": "https://www.amazon.in/dp/B008A2796G?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
     "video_eligible": true,
     "price_verified_at_epoch": 0,
-    "updated_at": "2026-12-31T03:11:13Z"
+    "updated_at": "2026-12-31T04:16:15Z"
   },
   {
     "asin": "B0CHX24XGQ",
@@ -49,32 +75,6 @@
     "base_affiliate_url": "https://www.amazon.in/dp/B0CHX24XGQ?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
     "video_eligible": true,
     "price_verified_at_epoch": 0,
-    "updated_at": "2026-12-31T03:11:13Z"
-  },
-  {
-    "asin": "B0B3C9L764",
-    "title": "Apple MacBook Air Laptop with M2 chip (13.6-inch Liquid Retina, 8GB RAM, 256GB SSD)",
-    "brand": "Apple",
-    "has_real_title": true,
-    "category": "Laptops & Computing",
-    "mrp": 99900,
-    "mrp_verified": true,
-    "live_price": 79990,
-    "coupon_discount": 0,
-    "effective_price": 79990,
-    "discount_pct": 20.0,
-    "savings_inr": 19910.0,
-    "sighting_count": 1,
-    "tracked_days": 1,
-    "price_context": "normal",
-    "commission_rate": 0.015,
-    "expected_commission": 1199.85,
-    "epc_score": 234.57,
-    "rating": 4.7,
-    "image_url": "https://m.media-amazon.com/images/P/B0B3C9L764.jpg",
-    "base_affiliate_url": "https://www.amazon.in/dp/B0B3C9L764?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
-    "video_eligible": true,
-    "price_verified_at_epoch": 0,
-    "updated_at": "2026-12-31T03:11:13Z"
+    "updated_at": "2026-12-31T04:16:15Z"
   }
 ]
