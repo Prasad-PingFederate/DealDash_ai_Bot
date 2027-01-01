@@ -1,31 +1,5 @@
 [
   {
-    "asin": "B0FBRGKXHG",
-    "title": "Oneplus Wireless Neckband Playback Enhancement",
-    "brand": "Oneplus",
-    "has_real_title": true,
-    "category": "Mobiles & Accessories",
-    "mrp": 1890,
-    "mrp_verified": false,
-    "live_price": 1890,
-    "coupon_discount": 0,
-    "effective_price": 1890,
-    "discount_pct": 0.0,
-    "savings_inr": 0,
-    "sighting_count": 1,
-    "tracked_days": 1,
-    "price_context": "normal",
-    "commission_rate": 0.015,
-    "expected_commission": 28.35,
-    "epc_score": 0.0,
-    "rating": 4.2,
-    "image_url": "https://m.media-amazon.com/images/I/51vT4GzBObL._SL1500_.jpg",
-    "base_affiliate_url": "https://www.amazon.in/dp/B0FBRGKXHG?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
-    "video_eligible": true,
-    "price_verified_at_epoch": 1798725542,
-    "updated_at": "2026-12-31T13:59:15Z"
-  },
-  {
     "asin": "B0CHX24XGQ",
     "title": "Acer Nitro V Gaming Laptop 13th Gen Intel Core i5 (RTX 4050 6GB Graphics, 144Hz)",
     "brand": "Acer",
@@ -49,7 +23,7 @@
     "base_affiliate_url": "https://www.amazon.in/dp/B0CHX24XGQ?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
     "video_eligible": true,
     "price_verified_at_epoch": 0,
-    "updated_at": "2026-12-31T13:59:15Z"
+    "updated_at": "2027-01-01T11:49:37Z"
   },
   {
     "asin": "B0B3C9L764",
@@ -75,6 +49,32 @@
     "base_affiliate_url": "https://www.amazon.in/dp/B0B3C9L764?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
     "video_eligible": true,
     "price_verified_at_epoch": 0,
-    "updated_at": "2026-12-31T13:59:15Z"
+    "updated_at": "2027-01-01T11:49:37Z"
+  },
+  {
+    "asin": "B0BN8H1L7K",
+    "title": "DJI Mini 3 Lightweight and Foldable Camera Drone with 4K HDR Video",
+    "brand": "DJI",
+    "has_real_title": true,
+    "category": "Electronics & Audio",
+    "mrp": 69990,
+    "mrp_verified": true,
+    "live_price": 47990,
+    "coupon_discount": 0,
+    "effective_price": 47990,
+    "discount_pct": 31.0,
+    "savings_inr": 22000.0,
+    "sighting_count": 1,
+    "tracked_days": 1,
+    "price_context": "normal",
+    "commission_rate": 0.015,
+    "expected_commission": 719.85,
+    "epc_score": 218.13,
+    "rating": 4.5,
+    "image_url": "https://m.media-amazon.com/images/P/B0BN8H1L7K.jpg",
+    "base_affiliate_url": "https://www.amazon.in/dp/B0BN8H1L7K?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
+    "video_eligible": true,
+    "price_verified_at_epoch": 0,
+    "updated_at": "2027-01-01T11:49:37Z"
   }
 ]
