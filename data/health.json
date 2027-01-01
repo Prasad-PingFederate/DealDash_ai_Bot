@@ -1,13 +1,13 @@
 {
-  "timestamp_ist": "2026-12-31 15:29:41 IST",
-  "timestamp_epoch": 1798711181,
+  "timestamp_ist": "2027-01-01 16:00:13 IST",
+  "timestamp_epoch": 1798799413,
   "overall_status": "DEGRADED",
   "checks": [
     {
       "name": "Gemini API",
       "status": "ok",
       "model": "gemini-3.5-flash-lite",
-      "latency_ms": 439,
+      "latency_ms": 559,
       "detail": "HTTP 200 OK (minimal thinkingLevel)"
     },
     {
@@ -21,7 +21,7 @@
       "name": "OpenRouter Fallback",
       "status": "failed",
       "model": "google/gemma-4-26b-a4b-it:free",
-      "latency_ms": 180,
+      "latency_ms": 246,
       "detail": "All candidate models failed (openrouter/free HTTP 401: {\"error\":{\"message\":\"User not found.\",\"code\":401}})"
     },
     {
@@ -35,7 +35,7 @@
       "name": "Deal Discovery Feeds",
       "status": "warning",
       "candidate_count": 0,
-      "latency_ms": 498,
+      "latency_ms": 662,
       "detail": "0 candidates returned (primary RSS 404/blocked or Reddit 403/429 from this IP)"
     },
     {
@@ -43,30 +43,30 @@
       "status": "warning",
       "stock_status": "bot_check",
       "live_price": "N/A",
-      "latency_ms": 164,
+      "latency_ms": 315,
       "detail": "Blocked by Amazon bot-check/CAPTCHA (not bypassed)"
     },
     {
       "name": "SQLite Integrity",
       "status": "ok",
-      "active_deals": 214,
+      "active_deals": 216,
       "integrity": "ok",
-      "latency_ms": 5,
-      "detail": "PRAGMA: ok, Active Deals: 214"
+      "latency_ms": 7,
+      "detail": "PRAGMA: ok, Active Deals: 216"
     },
     {
       "name": "BharatBazaro Live",
       "status": "ok",
-      "live_deals": 185,
-      "feed_age_min": 292,
-      "latency_ms": 93,
-      "detail": "185 live deals online (synced 292m ago)"
+      "live_deals": 186,
+      "feed_age_min": 167,
+      "latency_ms": 391,
+      "detail": "186 live deals online (synced 167m ago)"
     },
     {
       "name": "Telegram Bot API",
       "status": "ok",
       "bot_username": "DealDash_ai_Bot",
-      "latency_ms": 285,
+      "latency_ms": 508,
       "detail": "@DealDash_ai_Bot -> Bharatbazaro.com"
     }
   ]
