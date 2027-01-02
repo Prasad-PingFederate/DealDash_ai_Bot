@@ -15,34 +15,68 @@ from dealbot.profit_ranker import (
     compute_profit_score,
     get_category_commission_rate,
     get_verdict_multiplier,
+    is_zero_commission_item,
+    load_commission_config,
     normalize_category,
     should_publish,
 )
 
 
 def test_category_commission_rates():
-    assert get_category_commission_rate("Fashion & Lifestyle") == 0.08
-    assert get_category_commission_rate("beauty") == 0.08
-    assert get_category_commission_rate("Home & Kitchen") == 0.06
-    assert get_category_commission_rate("appliances") == 0.06
-    assert get_category_commission_rate("toys") == 0.06
-    assert get_category_commission_rate("grocery") == 0.05
-    assert get_category_commission_rate("books") == 0.05
-    assert get_category_commission_rate("fitness") == 0.04
-    assert get_category_commission_rate("electronics") == 0.015
-    assert get_category_commission_rate("mobiles") == 0.015
-    assert get_category_commission_rate("unknown_cat") == 0.03
+    # Amazon India commission table, read on 2027-01-02
+    assert get_category_commission_rate("beauty") == 0.0175
+    assert get_category_commission_rate("watches") == 0.0175
+    assert get_category_commission_rate("Fashion & Lifestyle") == 0.015
+    assert get_category_commission_rate("toys") == 0.015
+    assert get_category_commission_rate("Home & Kitchen") == 0.0125
+    assert get_category_commission_rate("appliances") == 0.01
+    assert get_category_commission_rate("books") == 0.01
+    assert get_category_commission_rate("fitness") == 0.01
+    assert get_category_commission_rate("Mobiles & Accessories") == 0.0075
+    assert get_category_commission_rate("grocery") == 0.005
+    assert get_category_commission_rate("electronics") == 0.005
+    assert get_category_commission_rate("unknown_cat") == 0.0075
+
+
+def test_no_rate_is_higher_than_amazon_pays():
+    rates = [c["rate"] for c in load_commission_config()["categories"].values()]
+    assert max(rates) == 0.0175
+
+
+@pytest.mark.parametrize(
+    "title, mrp, price, zero",
+    [
+        ("boAt Rockerz 255 Bluetooth Neckband", "₹2,990", "₹999", True),
+        ("JBL Go 3 Portable Speaker", None, "₹2,499", True),
+        ("boAt Airdopes 141 True Wireless Earbuds", "₹4,490", "₹999", False),
+        ("Sony WH-CH520 Headphones", 5990, 3989, False),
+        ("Noise Smart Watch with Speaker, Bluetooth Calling", "₹2,999", "₹1,299", False),
+        ("Apple iPad 10th Gen 64GB WiFi", "₹39,900", "₹29,999", True),
+        ("Apple 2025 MacBook Air, 16GB Memory, Backlit Keyboard, Touch ID", "₹99,900", "₹84,990", True),
+        ("Apple Watch SE GPS 40mm Midnight Aluminium Case with Sport Band", "₹24,900", "₹22,900", True),
+        ("Spigen Case for iPad Air 11 inch", "₹2,999", "₹1,499", False),
+        ("Strap Compatible with Apple Watch Series 9", "₹999", "₹299", False),
+        ("LG 20 L Solo Microwave Oven", "₹9,999", "₹6,490", True),
+        ("Borosil Glass Mixing Bowl, Microwave Safe", "₹999", "₹549", False),
+        ("Whirlpool 7 Kg Semi-Automatic Top Load Washing Machine", "₹13,000", "₹9,490", True),
+        ("Whirlpool 7 Kg Fully Automatic Washing Machine", "₹19,000", "₹14,490", False),
+        ("Amazon Pay eGift Card", None, "₹500", True),
+        ("Milton Thermosteel Bottle 1 L", "₹1,200", "₹799", False),
+    ],
+)
+def test_products_that_pay_nothing(title, mrp, price, zero):
+    assert is_zero_commission_item(title, "", mrp=mrp, price=price) is zero
 
 
 def test_compute_estimated_commission():
-    # Fashion item: ₹1,500 @ 8% -> ₹120.0
-    assert compute_estimated_commission(1500, "fashion") == 120.0
+    # Fashion item: ₹1,500 @ 1.5% -> ₹22.50
+    assert compute_estimated_commission(1500, "fashion") == 22.5
 
-    # Electronics laptop: ₹40,000 @ 1.5% -> ₹600.0
-    assert compute_estimated_commission(40000, "electronics") == 600.0
+    # Electronics laptop: ₹40,000 @ 0.5% -> ₹200.0
+    assert compute_estimated_commission(40000, "electronics") == 200.0
 
-    # Home cookware: ₹2,000 @ 6% -> ₹120.0
-    assert compute_estimated_commission(2000, "home") == 120.0
+    # Home: ₹2,000 @ 1.25% -> ₹25.0
+    assert compute_estimated_commission(2000, "home") == 25.0
 
     # Zero or negative
     assert compute_estimated_commission(0, "fashion") == 0.0
@@ -73,9 +107,9 @@ def test_verdict_multipliers():
 
 
 def test_compute_profit_score():
-    # ₹2,000 Home Kitchen deal (commission = ₹120) with Screamer verdict (x1.6) -> 192.0
+    # ₹2,000 home deal (commission = ₹25) with Screamer verdict (x1.6) -> 40.0
     score = compute_profit_score(2000, "home", {"badge_tier": "screamer"})
-    assert score == 192.0
+    assert score == 40.0
 
     # Same deal with Wait verdict -> 0.0
     wait_score = compute_profit_score(2000, "home", {"badge_tier": "wait"})
@@ -83,21 +117,21 @@ def test_compute_profit_score():
 
 
 def test_should_publish_gate(monkeypatch):
-    monkeypatch.setenv("MIN_EST_COMMISSION_INR", "40.0")
-    monkeypatch.setenv("MIN_PROFIT_SCORE", "50.0")
+    monkeypatch.setenv("MIN_EST_COMMISSION_INR", "8.0")
+    monkeypatch.setenv("MIN_PROFIT_SCORE", "10.0")
 
-    # High value fashion deal: ₹1,000 @ 8% = ₹80 comm, Good Buy x1.2 = 96.0 score -> PASS
+    # Fashion deal: ₹1,000 @ 1.5% = ₹15 comm, Good Buy x1.2 = 18.0 score -> PASS
     passes, reason, metrics = should_publish(1000, "fashion", {"badge_tier": "good"})
     assert passes is True
-    assert metrics["estimated_commission_inr"] == 80.0
-    assert metrics["profit_score"] == 96.0
+    assert metrics["estimated_commission_inr"] == 15.0
+    assert metrics["profit_score"] == 18.0
 
-    # Low value electronics: ₹1,000 @ 1.5% = ₹15 comm (< 40 threshold) -> FAIL
+    # Low value electronics: ₹1,000 @ 0.5% = ₹5 comm (< 8 threshold) -> FAIL
     passes_low, reason_low, _ = should_publish(1000, "electronics", {"badge_tier": "screamer"})
     assert passes_low is False
     assert "below threshold" in reason_low
 
-    # High commission but Normal price (wait tier -> multiplier 0.0 -> score 0 < 50) -> FAIL
+    # High commission but Normal price (wait tier -> multiplier 0.0 -> score 0 < 10) -> FAIL
     passes_wait, reason_wait, _ = should_publish(5000, "home", {"badge_tier": "wait"})
     assert passes_wait is False
     assert "Profit score 0.00 is below threshold" in reason_wait

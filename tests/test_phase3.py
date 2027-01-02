@@ -246,7 +246,7 @@ def test_stricter_loot_alert_gating():
     poor_sony = Deal(
         id="sony-poor",
         retailer="Amazon",
-        title="Sony Wired Earphones",
+        title="Philips Beard Trimmer",
         url="https://amazon.in/dp/SONYPOOR",
         current_price="₹399",
         original_price="₹1,299",
@@ -262,7 +262,7 @@ def test_stricter_loot_alert_gating():
     good_sony = Deal(
         id="sony-good",
         retailer="Amazon",
-        title="Sony Wired Earphones",
+        title="Philips Beard Trimmer",
         url="https://amazon.in/dp/SONYGOOD",
         current_price="₹399",
         original_price="₹1,299",

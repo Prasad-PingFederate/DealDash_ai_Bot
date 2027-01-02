@@ -20,7 +20,7 @@ from dealbot.ai_copywriter import AICopywriter
 logger = logging.getLogger("dealbot.growth_advisor")
 
 HIGH_COMMISSION_CATEGORIES = {
-    "beauty", "fashion", "home", "kitchen", "grocery", "kids", "toys", "baby", "watches", "luggage", "furniture",
+    "beauty", "fashion", "home", "kitchen", "kids", "toys", "baby", "watches", "luggage", "furniture",
 }
 
 
@@ -185,7 +185,7 @@ def build_advisor_prompt(metrics: Dict[str, Any], sale_mode: str) -> str:
         f"• Active Deals: {active} | Expired / Out of Stock Deals: {expired} (OOS Rate: {oos_rate}%)\n"
         f"• Retailer Breakdown: {retailers}\n"
         f"• Category Mix: {categories}\n"
-        f"• High-Commission Category Share (5%-8% Beauty/Fashion/Home/Kitchen/Grocery/Kids): {high_comm_pct}%\n"
+        f"• High-Commission Category Share (1%-1.75%: Beauty/Watches/Fashion/Toys/Home/Kitchen): {high_comm_pct}%\n"
         f"• Telemetry Expected Commission Potential: ₹{total_exp_comm:,.2f} total (Avg ₹{avg_exp_comm:,.2f}/order)\n"
         f"• Subscriber 'Worth it' Votes: {worth_votes}\n"
         f"• Average Deal Discount: {avg_discount}% | Highest Discount: {max_discount}% | 50%+ OFF Deals: {deals_over_50}\n"
@@ -196,7 +196,7 @@ def build_advisor_prompt(metrics: Dict[str, Any], sale_mode: str) -> str:
         f"### 1. 📊 Executive Performance Audit\n"
         f"(Assess discount quality, high-commission mix vs low-commission electronics, publishing volume, and out-of-stock rate)\n"
         f"### 2. 🎯 High-Commission Categories to Target This Week\n"
-        f"(Focus on 6%-8% Amazon India commission categories: Beauty, Fashion, Watches, Luggage, Kitchen, Toys & impulse cookie-activators)\n"
+        f"(Best paying at Amazon India: Beauty and Watches 1.75%, Fashion and Toys 1.5%, Shoes, Luggage and Home 1.25%, Kitchen and Furniture 1%)\n"
         f"### 3. ⚠️ Critical Revenue Leaks & Improvements\n"
         f"(Identify gaps in category mix, timing, ticket size, or conversion friction)\n"
         f"### 4. 💡 Copywriting & Viral Hook Recommendations\n"

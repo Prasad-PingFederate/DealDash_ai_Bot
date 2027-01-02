@@ -106,7 +106,7 @@ def test_get_active_campaign():
     # Evergreen outside seasons
     evergreen = datetime(2026, 11, 19, 12, 0, tzinfo=IST)
     assert get_active_campaign(evergreen)["id"] == "evergreen"
-    assert get_active_campaign(evergreen)["badge"] == "VERIFIED DROP"
+    assert get_active_campaign(evergreen)["badge"] == ""
 
 
 def test_sanitize_and_dedupe_deals():
@@ -160,7 +160,7 @@ def test_sanitize_and_dedupe_deals():
     smartwatch = next(d for d in cleaned if d["asin"] == "B0TEST0001")
     assert smartwatch["effective_price"] == 899
     assert smartwatch["title"] == "Fire-Boltt Smartwatch"
-    assert smartwatch["campaign_badge"] == "VERIFIED DROP"
+    assert smartwatch["campaign_badge"] == ""
     assert smartwatch["badge_tier"] == "screamer"
 
     # Check category leak item was re-routed to general

@@ -21,7 +21,7 @@ def _page(status=200, text=""):
 def _deal(deal_id="d1", **kwargs):
     data = dict(
         retailer="Amazon",
-        title="boAt Speaker",
+        title="Prestige Kettle",
         url="https://www.amazon.in/dp/B0TESTDEA1",
         current_price="₹999",
         original_price="₹1,999",
@@ -177,8 +177,8 @@ def _quiet_cycle(monkeypatch, tmp_path):
 def test_live_cycle_skips_a_dead_page_and_posts_the_spare(tmp_path, monkeypatch):
     _quiet_cycle(monkeypatch, tmp_path)
     monkeypatch.setenv("DRY_RUN", "false")
-    dead = _deal("dead", url="https://www.amazon.in/dp/DEADPAGE01", title="Dead Speaker")
-    live = _deal("live", url="https://www.amazon.in/dp/LIVEPAGE01", title="Live Speaker")
+    dead = _deal("dead", url="https://www.amazon.in/dp/DEADPAGE01", title="Dead Kettle")
+    live = _deal("live", url="https://www.amazon.in/dp/LIVEPAGE01", title="Live Kettle")
     monkeypatch.setattr("dealbot.main.collect_all_deals", lambda: [dead, live])
     monkeypatch.setattr(
         "dealbot.main.inspect_stock",

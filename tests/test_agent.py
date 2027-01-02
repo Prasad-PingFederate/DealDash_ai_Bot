@@ -42,8 +42,8 @@ def test_agent_prefers_fresh_category(monkeypatch):
 
 def test_agent_skips_near_duplicate(monkeypatch):
     monkeypatch.setattr("dealbot.agent.current_slot", lambda now=None: "night")
-    first = _deal("h1", "Sony WH-CH520 Wireless Bluetooth Headphones", 62)
-    twin = _deal("h2", "Sony WH-CH520 Wireless Bluetooth Headphones Black", 64)
+    first = _deal("h1", "Philips BT3221 Cordless Beard Trimmer", 62)
+    twin = _deal("h2", "Philips BT3221 Cordless Beard Trimmer Black", 64)
     fan = _deal("fan", "Orient Rechargeable Pedestal Fan", 48, category="home")
     agent = DealAgent(copywriter=None, min_score=20)
     plan = agent.plan([first, twin, fan], recent_categories=[], max_posts=2)
@@ -56,18 +56,18 @@ def test_agent_llm_picks_are_constrained_to_real_ids(monkeypatch):
     monkeypatch.setattr("dealbot.agent.current_slot", lambda now=None: "night")
     monkeypatch.setenv("AGENT_LLM", "true")
     deals = [
-        _deal("keep", "boAt Stone Bluetooth Speaker", 55),
+        _deal("keep", "boAt Wave Bluetooth Smartwatch", 55),
         _deal("also", "Philips Beard Trimmer", 40),
     ]
     copywriter = MagicMock()
     copywriter.is_configured.return_value = True
     copywriter.generate_text.return_value = (
         '{"posts":[{"id":"does-not-exist","why":"hallucinated"},'
-        '{"id":"keep","why":"clear speaker discount"}]}'
+        '{"id":"keep","why":"clear watch discount"}]}'
     )
     plan = DealAgent(copywriter=copywriter, min_score=20).plan(deals, [], max_posts=1)
     assert plan.posts[0].deal.id == "keep"
-    assert "clear speaker discount" in plan.posts[0].reason
+    assert "clear watch discount" in plan.posts[0].reason
     assert plan.source == "llm+heuristic"
 
 

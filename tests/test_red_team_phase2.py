@@ -327,7 +327,7 @@ def test_per_deal_batch_isolation_in_agent_llm():
         Deal(
             id="deal-1",
             retailer="Amazon",
-            title="Sony Wireless Headphones",
+            title="Sony Alpha Camera Bag",
             url="https://amazon.in/dp/D1",
             current_price="₹1,499",
             original_price="₹2,999",
@@ -350,7 +350,7 @@ def test_per_deal_batch_isolation_in_agent_llm():
     # LLM returns valid copy for deal-1, but hallucinated price ₹199 for deal-2
     mock_copywriter.generate_text.return_value = """{
       "posts": [
-        {"id": "deal-1", "why": "great saving", "copy": "Sony Headphones at ₹1,499 with 50% discount!"},
+        {"id": "deal-1", "why": "great saving", "copy": "Sony Camera Bag at ₹1,499 with 50% discount!"},
         {"id": "deal-2", "why": "trimmer deal", "copy": "Philips Trimmer at ₹199 crazy steal!"}
       ]
     }"""
@@ -363,7 +363,7 @@ def test_per_deal_batch_isolation_in_agent_llm():
     by_id = {p.deal.id: p.deal for p in plan.posts}
 
     # deal-1 gets the validated AI copy
-    assert getattr(by_id["deal-1"], "_cached_ai_copy", None) == "Sony Headphones at ₹1,499 with 50% discount!"
+    assert getattr(by_id["deal-1"], "_cached_ai_copy", None) == "Sony Camera Bag at ₹1,499 with 50% discount!"
 
     # deal-2 failed Critic, so its cached copy is None (falls back cleanly to template!)
     assert getattr(by_id["deal-2"], "_cached_ai_copy", None) is None

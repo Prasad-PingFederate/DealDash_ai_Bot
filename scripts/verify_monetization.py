@@ -175,8 +175,8 @@ def test_environment_variables() -> bool:
         print(f"    • {label} {req_tag}: {status_txt}")
 
     # Profit Gating Thresholds
-    min_payout = os.getenv("MIN_EXPECTED_PAYOUT_INR", "20.0")
-    min_score = os.getenv("MIN_PROFIT_SCORE", "50.0")
+    min_payout = os.getenv("MIN_EXPECTED_PAYOUT_INR", "4.0")
+    min_score = os.getenv("MIN_PROFIT_SCORE", "10.0")
     pass_line(f"Profit Ranking Gating Thresholds: Min Payout = ₹{min_payout}, Min Score = {min_score}")
 
     return passed
@@ -405,10 +405,10 @@ def test_category_commission_caps() -> bool:
 
     test_cases = [
         # (item_description, price, category, expected_uncapped, expected_cap)
-        ("High-End Gaming Laptop", 60000.0, "electronics", 900.0, 1500.0),   # 1.5% of 60k = 900 (< 1500 cap)
-        ("Ultra Premium MacBook Pro", 150000.0, "electronics", 2250.0, 1500.0), # 1.5% of 150k = 2250 -> CAPPED to 1500
-        ("Designer Saree / Luxury Apparel", 20000.0, "fashion", 1600.0, 1000.0), # 8.0% of 20k = 1600 -> CAPPED to 1000
-        ("Double Door Inverter Refrigerator", 45000.0, "appliances", 2700.0, 2000.0), # 6.0% of 45k = 2700 -> CAPPED to 2000
+        ("High-End Gaming Laptop", 60000.0, "electronics", 300.0, 1500.0),   # 0.5% of 60k
+        ("Professional Camera Kit", 400000.0, "electronics", 2000.0, 1500.0), # 0.5% of 400k = 2000 -> CAPPED to 1500
+        ("Designer Saree / Luxury Apparel", 20000.0, "fashion", 300.0, 1000.0), # 1.5% of 20k
+        ("Large Kitchen Appliance", 45000.0, "appliances", 450.0, 2000.0), # 1% of 45k
     ]
 
     for desc, price, cat, uncapped, cap in test_cases:

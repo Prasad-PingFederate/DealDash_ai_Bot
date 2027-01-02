@@ -181,7 +181,7 @@ def to_bharatbazaro_schema(
         "is_fresh": True,
         "verified_at": verified_at,
         "updated_at_ist": now_ist.strftime("%Y-%m-%d %H:%M IST"),
-        "campaign_badge": raw.get("campaign_badge") or "VERIFIED DROP",
+        "campaign_badge": raw.get("campaign_badge") or "",
         "campaign_cta": raw.get("campaign_cta") or ("Grab Deal on Amazon" if asin else "Grab Deal"),
         "verdict": v_info.get("verdict") or raw.get("verdict") or "Verified Deal",
         "badge_tier": v_info.get("badge_tier") or raw.get("badge_tier") or "good",

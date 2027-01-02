@@ -530,7 +530,9 @@ def run_once() -> int:
     skipped_zero_comm = 0
     for d in fresh:
         cat_hint = getattr(d, "category", None) or classify_category(d)
-        if is_zero_commission_phone(d.title, cat_hint) or is_zero_commission_item(d.title, cat_hint):
+        if is_zero_commission_phone(d.title, cat_hint) or is_zero_commission_item(
+            d.title, cat_hint, mrp=d.original_price, price=d.current_price
+        ):
             skipped_zero_comm += 1
             store.record_event(d.id, "skipped_zero_commission")
             continue

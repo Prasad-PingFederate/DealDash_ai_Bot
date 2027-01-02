@@ -270,8 +270,8 @@ def test_dual_price_verification_inline_keyboard(monkeypatch):
         # Row 2: Cookie-safe BharatBazaro ecosystem (no Keepa competitor cookie hijack)
         assert "Price History" in keyboard[1][0]["text"]
         assert keyboard[1][0]["url"] == "https://bharatbazaro.com/deal/B0BS1QCFHX.html"
-        assert "Loot" in keyboard[1][1]["text"]
-        assert keyboard[1][1]["url"] == "https://bharatbazaro.com/collections/loot-of-the-day.html"
+        assert keyboard[1][1]["text"] == "🛍️ Today's deals"
+        assert keyboard[1][1]["url"] == "https://bharatbazaro.com/deals.html?utm_source=telegram"
         assert all("keepa.com" not in btn.get("url", "") for row in keyboard for btn in row)
 
         # Row 3: Social feedback

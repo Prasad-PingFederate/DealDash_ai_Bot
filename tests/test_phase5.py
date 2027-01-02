@@ -21,9 +21,9 @@ def test_soft_floor_backfill_when_all_scores_between_16_and_31(monkeypatch):
             retailer="Amazon",
             title="Everyday Kitchen Knife",
             url="https://amazon.in/dp/CAND01",
-            current_price="₹740",
+            current_price="₹800",
             original_price="₹1,000",
-            discount_percent=26,
+            discount_percent=20,
             category="home",
         ),
         Deal(
@@ -31,9 +31,9 @@ def test_soft_floor_backfill_when_all_scores_between_16_and_31(monkeypatch):
             retailer="Amazon",
             title="Standard Yoga Mat",
             url="https://amazon.in/dp/CAND02",
-            current_price="₹1,100",
+            current_price="₹1,125",
             original_price="₹1,500",
-            discount_percent=27,
+            discount_percent=25,
             category="fitness",
         ),
         Deal(
@@ -41,9 +41,9 @@ def test_soft_floor_backfill_when_all_scores_between_16_and_31(monkeypatch):
             retailer="Amazon",
             title="Ceramic Coffee Mug",
             url="https://amazon.in/dp/CAND03",
-            current_price="₹1,450",
-            original_price="₹2,000",
-            discount_percent=28,
+            current_price="₹930",
+            original_price="₹1,150",
+            discount_percent=19,
             category="home",
         ),
     ]
@@ -78,7 +78,7 @@ def test_soft_floor_backfill_does_not_trigger_when_qualified_exist():
         Deal(
             id="high-2",
             retailer="Amazon",
-            title="Apple iPad 10th Gen 64GB WiFi",
+            title="Samsung Galaxy Tab S9 FE WiFi Tablet",
             url="https://amazon.in/dp/HIGH02",
             current_price="₹29,999",
             original_price="₹39,900",
@@ -295,7 +295,7 @@ def test_ist_time_of_day_boosts():
         category="electronics",
     )
     scored_evening = score_deal(tech_deal, recent_categories=[], slot="evening")
-    assert "fits evening shopping psychology (+10)" in scored_evening.reason
+    assert "fits evening shopping psychology (+4)" in scored_evening.reason
 
 
 def test_psychological_price_point_boost():

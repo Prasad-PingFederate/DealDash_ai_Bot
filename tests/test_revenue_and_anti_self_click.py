@@ -356,7 +356,7 @@ class TestAntiSelfClickAndMonetization(unittest.TestCase):
             all_urls = [btn.get("url", "") for row in keyboard for btn in row]
             self.assertFalse(any("keepa.com" in u for u in all_urls))
             self.assertTrue(any("bharatbazaro.com/deal/B0BS1QCFHX.html" in u for u in all_urls))
-            self.assertTrue(any("bharatbazaro.com/collections/loot-of-the-day.html" in u for u in all_urls))
+            self.assertTrue(any("bharatbazaro.com/deals.html" in u for u in all_urls))
 
     def test_feed_exporter_excludes_zero_commission_and_expired_deals(self):
         import json

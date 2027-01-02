@@ -63,7 +63,7 @@ def get_active_campaign(now: Optional[datetime] = None) -> Dict[str, str]:
             return {"id": camp["id"], "badge": camp["badge"], "cta": camp["cta"]}
     return {
         "id": "evergreen",
-        "badge": "VERIFIED DROP",
+        "badge": "",
         "cta": "Grab Deal on Amazon",
     }
 

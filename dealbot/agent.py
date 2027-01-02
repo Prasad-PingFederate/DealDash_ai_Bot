@@ -319,7 +319,9 @@ def score_deal(deal: Deal, recent_categories: Sequence[str], slot: Optional[str]
         is_zero_commission_item = None
 
     if is_zero_commission_phone(title_raw, deal.category or category) or (
-        is_zero_commission_item is not None and is_zero_commission_item(title_raw, deal.category or category)
+        is_zero_commission_item is not None and is_zero_commission_item(
+            title_raw, deal.category or category, mrp=deal.original_price, price=deal.current_price
+        )
     ):
         deal.commission_rate = 0.0
         deal.expected_commission = 0.0
@@ -590,22 +592,22 @@ def score_deal(deal: Deal, recent_categories: Sequence[str], slot: Optional[str]
         deal.expected_commission = est_comm
         deal.epc_score = epc_val
 
-        # Prioritize high-commission Amazon India categories (8% Beauty/Fashion, 6% Home/Kitchen, 5% Grocery)
-        if comm_rate >= 0.075:
+        # Prefer the better paying Amazon India categories (rates: commission_config.json)
+        if comm_rate >= 0.015:
             score += 10
-            reasons.append(f"high-commission category ({int(round(comm_rate * 100))}%) (+10)")
-        elif comm_rate >= 0.055:
+            reasons.append(f"high-commission category ({comm_rate * 100:g}%) (+10)")
+        elif comm_rate >= 0.012:
             score += 7
-            reasons.append(f"strong-commission category ({int(round(comm_rate * 100))}%) (+7)")
-        elif comm_rate >= 0.045:
+            reasons.append(f"strong-commission category ({comm_rate * 100:g}%) (+7)")
+        elif comm_rate >= 0.01:
             score += 5
-            reasons.append(f"cookie-activator category ({int(round(comm_rate * 100))}%) (+5)")
+            reasons.append(f"fair-commission category ({comm_rate * 100:g}%) (+5)")
 
         # Additional payout bonus when estimated commission per order is meaningful
-        if est_comm >= 150:
+        if est_comm >= 30:
             score += 6
             reasons.append(f"high est. payout ₹{est_comm:.0f} (+6)")
-        elif est_comm >= 60:
+        elif est_comm >= 12:
             score += 3
             reasons.append(f"solid est. payout ₹{est_comm:.0f} (+3)")
 

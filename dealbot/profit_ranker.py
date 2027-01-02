@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
@@ -25,63 +26,16 @@ logger = logging.getLogger("dealbot.profit_ranker")
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
-# Fallback commission config in case JSON file is missing
+# Used only if commission_config.json is missing or broken. The real rates live in that file alone.
 _DEFAULT_CONFIG: Dict[str, Any] = {
-    "categories": {
-        "fashion": {"rate": 0.08, "cap_inr": 1000},
-        "apparel": {"rate": 0.08, "cap_inr": 1000},
-        "clothing": {"rate": 0.08, "cap_inr": 1000},
-        "shoes": {"rate": 0.08, "cap_inr": 1000},
-        "footwear": {"rate": 0.08, "cap_inr": 1000},
-        "beauty": {"rate": 0.08, "cap_inr": 1000},
-        "personal_care": {"rate": 0.08, "cap_inr": 1000},
-        "grooming": {"rate": 0.08, "cap_inr": 1000},
-        "luxury_beauty": {"rate": 0.08, "cap_inr": 1200},
-        "home": {"rate": 0.06, "cap_inr": 1500},
-        "kitchen": {"rate": 0.06, "cap_inr": 1500},
-        "appliances": {"rate": 0.06, "cap_inr": 2000},
-        "furniture": {"rate": 0.06, "cap_inr": 2000},
-        "home_decor": {"rate": 0.06, "cap_inr": 1500},
-        "toys": {"rate": 0.06, "cap_inr": 800},
-        "kids": {"rate": 0.06, "cap_inr": 800},
-        "baby": {"rate": 0.06, "cap_inr": 800},
-        "grocery": {"rate": 0.05, "cap_inr": 400},
-        "gourmet": {"rate": 0.05, "cap_inr": 400},
-        "books": {"rate": 0.05, "cap_inr": 500},
-        "fitness": {"rate": 0.04, "cap_inr": 1000},
-        "sports": {"rate": 0.04, "cap_inr": 1000},
-        "electronics": {"rate": 0.015, "cap_inr": 1500},
-        "audio": {"rate": 0.015, "cap_inr": 1500},
-        "headphones": {"rate": 0.015, "cap_inr": 1500},
-        "earbuds": {"rate": 0.015, "cap_inr": 1500},
-        "smartwatches": {"rate": 0.015, "cap_inr": 1500},
-        "cameras": {"rate": 0.015, "cap_inr": 1500},
-        "laptops": {"rate": 0.015, "cap_inr": 1500},
-        "computers": {"rate": 0.015, "cap_inr": 1500},
-        "mobiles": {"rate": 0.015, "cap_inr": 1000},
-        "smartphones": {"rate": 0.015, "cap_inr": 1000},
-        "default": {"rate": 0.03, "cap_inr": 1000},
-    },
-    "exclusions_zero_commission": [
-        "gift card",
-        "gift voucher",
-        "gold coin",
-        "silver coin",
-        "bullion",
-        "flight",
-        "recharge",
-        "bill payment",
-        "precious jewelry",
-        "gold bar",
-        "e-gift",
-        "voucher",
-    ],
+    "categories": {"default": {"rate": 0.0075, "cap_inr": 1000}},
+    "exclusions_zero_commission": ["gift card", "gift voucher", "gold coin", "silver coin", "bullion", "flight", "recharge", "bill payment", "precious jewelry", "gold bar", "e-gift", "voucher", "silver bar", "prime membership", "kindle edition", "gaming console"],
     "price_tier_cvr_weights": {
         "under_500": 1.4,
         "500_to_1500": 1.2,
         "1500_to_5000": 1.0,
         "5000_to_15000": 0.85,
-        "above_15000": 0.65,
+        "above_15000": 0.65
     },
 }
 
@@ -151,8 +105,8 @@ def get_category_commission_rate(category: Optional[str]) -> float:
     """Lookup affiliate commission rate for Indian e-commerce categories."""
     norm = normalize_category(category)
     cfg = load_commission_config()
-    cat_info = cfg.get("categories", {}).get(norm, cfg.get("categories", {}).get("default", {"rate": 0.03}))
-    return float(cat_info.get("rate", 0.03))
+    cat_info = cfg.get("categories", {}).get(norm, cfg.get("categories", {}).get("default", {"rate": 0.0075}))
+    return float(cat_info.get("rate", 0.0075))
 
 
 def get_category_cap(category: Optional[str]) -> float:
@@ -163,24 +117,73 @@ def get_category_cap(category: Optional[str]) -> float:
     return float(cat_info.get("cap_inr", 1000.0))
 
 
-def is_zero_commission_item(title: Optional[str], category: Optional[str] = "") -> bool:
-    """Check if title matches 0%-commission exclusions (gift cards, gold/silver bullion, recharges, etc.)."""
-    import re as _re
-    t_norm = _re.sub(r"[_-]+", " ", str(title or "").lower())
-    c_norm = _re.sub(r"[_-]+", " ", str(category or "").lower())
-    if _re.search(r"\begift\b|\be gift\b", t_norm) or _re.search(r"\begift\b|\be gift\b", c_norm):
+# Products for which Amazon India pays 0%. A word alone is not enough: an "iPad Case" or a
+# "Microwave Safe Bowl" does pay.
+_ZERO_APPLE = re.compile(r"\b(ipad|macbook|imac|mac mini)\b|\bapple watch (series|se|ultra)\b", re.I)
+_APPLE_ACCESSORY = re.compile(
+    r"\b(cover|sleeve|charger|charging|adapter|cable|stand|holder|strap|protector|guard|glass|skin|keyboard|"
+    r"stylus|pencil|hub|bag|compatible)\b|\b(ipad|macbook)\b.*\bcase\b|\bcase\b.*\b(ipad|macbook)\b|"
+    r"\bfor (the )?(apple|ipad|macbook|imac)\b",
+    re.I,
+)
+# Titles that start with the product itself, such as "Apple MacBook Air ... Backlit Keyboard".
+_APPLE_PRODUCT = re.compile(
+    r"^\W*((new|renewed|refurbished)\W+)?apple\W+(\d{4}\W+)?(ipad|macbook|imac|mac mini)\b"
+    r"(?!\W+(\w+\W+)?(case|cover|sleeve|charger|stand|adapter|cable)\b)",
+    re.I,
+)
+_ZERO_APPLIANCE = re.compile(
+    r"\b(solo|grill|convection) microwave\b|\bmicrowave oven\b(?! (safe|stand|rack|cover|glove|mitt))|"
+    r"\bsemi[ -]?automatic\b.*\bwashing machine\b(?! (cover|stand))",
+    re.I,
+)
+# Earphones, headphones and speakers pay only from an MRP of 3,000 rupees.
+_AUDIO = re.compile(
+    r"\b(earphones?|headphones?|earbuds?|ear buds|headsets?|neckbands?|airdopes|tws|speakers?|soundbars?|sound bars?)\b",
+    re.I,
+)
+_NOT_AUDIO = re.compile(r"\b(smart ?watch|watch|monitor|projector|laptop|camera|television|smart tv)\b", re.I)
+AUDIO_MIN_MRP = 3000.0
+
+
+def _rupees(value: Any) -> float:
+    if value is None or isinstance(value, (int, float)):
+        return float(value or 0.0)
+    from dealbot.models import parse_rupees
+
+    return float(parse_rupees(str(value)) or 0.0)
+
+
+def is_zero_commission_item(
+    title: Optional[str],
+    category: Optional[str] = "",
+    mrp: Any = None,
+    price: Any = None,
+) -> bool:
+    """True if Amazon India pays nothing for this product.
+
+    The audio rule needs the MRP (or the price, if the MRP is unknown). Without both it is skipped.
+    """
+    t_norm = re.sub(r"[_-]+", " ", str(title or "").lower())
+    c_norm = re.sub(r"[_-]+", " ", str(category or "").lower())
+    if re.search(r"\begift\b|\be gift\b", t_norm) or re.search(r"\begift\b|\be gift\b", c_norm):
         return True
     cfg = load_commission_config()
     exclusions = cfg.get("exclusions_zero_commission", _DEFAULT_CONFIG["exclusions_zero_commission"])
-
     for exc in exclusions:
-        exc_clean = _re.sub(r"[_-]+", " ", str(exc or "").strip().lower())
+        exc_clean = re.sub(r"[_-]+", " ", str(exc or "").strip().lower())
         if not exc_clean:
             continue
-        pat = rf"\b{_re.escape(exc_clean)}s?\b"
-        if _re.search(pat, t_norm) or _re.search(pat, c_norm):
+        pat = rf"\b{re.escape(exc_clean)}s?\b"
+        if re.search(pat, t_norm) or re.search(pat, c_norm):
             return True
-    return False
+
+    if _APPLE_PRODUCT.search(t_norm) or (_ZERO_APPLE.search(t_norm) and not _APPLE_ACCESSORY.search(t_norm)):
+        return True
+    if _ZERO_APPLIANCE.search(t_norm):
+        return True
+    value = _rupees(mrp) or _rupees(price)
+    return bool(0 < value < AUDIO_MIN_MRP and _AUDIO.search(t_norm) and not _NOT_AUDIO.search(t_norm))
 
 
 def get_price_tier_cvr_weight(price: float) -> float:
@@ -398,12 +401,12 @@ def should_publish(
     min_payout = (
         min_commission
         if min_commission is not None
-        else float(os.getenv("MIN_EXPECTED_PAYOUT_INR", os.getenv("MIN_EST_COMMISSION_INR", "20.0")))
+        else float(os.getenv("MIN_EXPECTED_PAYOUT_INR", os.getenv("MIN_EST_COMMISSION_INR", "4.0")))
     )
     min_score = (
         min_profit_score
         if min_profit_score is not None
-        else float(os.getenv("MIN_PROFIT_SCORE", "50.0"))
+        else float(os.getenv("MIN_PROFIT_SCORE", "10.0"))
     )
     cd_hours = (
         cooldown_hours

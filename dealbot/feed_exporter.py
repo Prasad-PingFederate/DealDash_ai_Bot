@@ -258,11 +258,8 @@ def transform_to_canonical_deal(
     rating = float(rating_val) if rating_val is not None else None
 
     # Commission and EPC calculation
-    rate_val = raw_deal.get("commission_rate")
-    if rate_val is not None and float(rate_val) > 0:
-        commission_rate = float(rate_val)
-    else:
-        commission_rate = get_category_commission_rate(category)
+    # Always the current rate: older deals still carry the wrong one.
+    commission_rate = get_category_commission_rate(category)
 
     expected_commission = round(effective_price * commission_rate, 2)
     epc_score = calculate_epc_score(
@@ -386,7 +383,12 @@ def export_feeds(
 
         title_raw = str(d.get("title") or "")
         cat_raw = str(d.get("category") or "")
-        if is_zero_commission_phone(title_raw, cat_raw) or is_zero_commission_item(title_raw, cat_raw):
+        if is_zero_commission_phone(title_raw, cat_raw) or is_zero_commission_item(
+            title_raw,
+            cat_raw,
+            mrp=d.get("mrp") or d.get("original_price"),
+            price=d.get("effective_price") or d.get("current_price"),
+        ):
             skipped_unpayable += 1
             continue
 

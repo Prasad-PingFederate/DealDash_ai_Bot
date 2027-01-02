@@ -1258,11 +1258,11 @@ def send_telegram_deal(deal: Deal, dry_run: bool = True, copywriter: Optional[AI
         else:
             # Zero competitor cookie hijack: both buttons stay inside BharatBazaro with our own tag
             row2.append({"text": "📊 Price History & Deal", "url": f"https://bharatbazaro.com/deal/{asin}.html"})
-            row2.append({"text": "🔥 Today's Loot Deals", "url": "https://bharatbazaro.com/collections/loot-of-the-day.html"})
+            row2.append({"text": "🛍️ Today's deals", "url": "https://bharatbazaro.com/deals.html?utm_source=telegram"})
 
     _bharat_u = f"https://bharatbazaro.com/deal/{asin}.html?utm_source=telegram" if (asin and len(asin) == 10) else "https://bharatbazaro.com/?utm_source=telegram"
     _wa_txt = (
-        f"🔥 LOOT DEAL: {deal.title or 'Deal'}\n💰 Grab @ {disp_price}{disc_part}\n📊 Price History & Link: {_bharat_u}"
+        f"🛒 {deal.title or 'Deal'}\n💰 {disp_price}{disc_part}\n📊 Price History & Link: {_bharat_u}"
         if disp_price
         else f"🛒 {deal.title or 'Deal'}\nCheck today's price: {_bharat_u}"
     )
@@ -1277,7 +1277,7 @@ def send_telegram_deal(deal: Deal, dry_run: bool = True, copywriter: Optional[AI
     else:
         _deal_tg_url = _fallback_link
     _share_msg = (
-        f"🚨 LOOT DEAL ALERT! {deal.title[:80]} at {disp_price}{disc_part}! Check live deal:"
+        f"{deal.title[:80]} at {disp_price}{disc_part}:"
         if disp_price
         else f"{deal.title[:80]} - check today's price:"
     )
