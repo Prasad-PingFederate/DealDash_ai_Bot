@@ -1075,7 +1075,8 @@ def format_caption(deal: Deal, copywriter: Optional[AICopywriter] = None) -> str
     lines.append(f'🛒 <a href="{html.escape(buy_url)}"><b>Buy Now on {retailer}</b></a>')
     lines.append("🔁 Forward this if it is still live")
     lines.append("")
-    tg_link = os.getenv("TELEGRAM_CHANNEL_LINK", "https://t.me/Flash_Deals_Flipkart_Amazon")
+    from dealbot.telegram_config import get_telegram_channel_link
+    tg_link = get_telegram_channel_link()
     wa_link = os.getenv("WHATSAPP_CHANNEL_LINK", "https://chat.whatsapp.com/GspHsCGTRm29orUszbuvh3?s=cl&p=a&mlu=4&ilr=4&iam=2")
     x_link = os.getenv("X_ACCOUNT_LINK", "https://x.com/PrasadDammai")
     rd_link = os.getenv("REDDIT_COMMUNITY_LINK", "https://www.reddit.com/r/Indiashopping/")
@@ -1268,8 +1269,9 @@ def send_telegram_deal(deal: Deal, dry_run: bool = True, copywriter: Optional[AI
     )
     
     # Telegram Native Viral Share URL (avoid broken t.me/-100... for private numeric chat IDs)
+    from dealbot.telegram_config import get_telegram_channel_link
     _raw_chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
-    _fallback_link = os.getenv("TELEGRAM_CHANNEL_LINK", "https://t.me/Flash_Deals_Flipkart_Amazon").strip()
+    _fallback_link = get_telegram_channel_link()
     if _raw_chat.startswith("@") and len(_raw_chat) > 1:
         _deal_tg_url = f"https://t.me/{_raw_chat.lstrip('@')}"
     elif _raw_chat and not _raw_chat.lstrip("-").isdigit():
@@ -1431,7 +1433,8 @@ def send_top_live_deals_digest(
         lines.append(f"{idx}. <b>{html.escape(title[:65], quote=False)}</b> — {price_str} {disc_str} — <a href=\"{html.escape(aff_url, quote=True)}\"><b>Grab Here</b></a>")
 
     lines.append("")
-    tg_link = os.getenv("TELEGRAM_CHANNEL_LINK", "https://t.me/Flash_Deals_Flipkart_Amazon")
+    from dealbot.telegram_config import get_telegram_channel_link
+    tg_link = get_telegram_channel_link()
     wa_link = os.getenv("WHATSAPP_CHANNEL_LINK", "https://chat.whatsapp.com/GspHsCGTRm29orUszbuvh3?s=cl&p=a&mlu=4&ilr=4&iam=2")
     x_link = os.getenv("X_ACCOUNT_LINK", "https://x.com/PrasadDammai")
     rd_link = os.getenv("REDDIT_COMMUNITY_LINK", "https://www.reddit.com/r/Indiashopping/")

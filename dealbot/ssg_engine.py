@@ -1,3 +1,5 @@
+from dealbot.telegram_config import get_telegram_channel_link
+
 BAZAR_WIDGET_HTML = '''
   <!-- ⚡ BazarAI Floating Launcher & Chat Window -->
   <div id="bazaroAiWidget" class="bazaro-ai-widget">
@@ -780,7 +782,7 @@ def build_structured_data(page_cfg: dict, page_deals: list) -> str:
                 "height": 512
             },
             "sameAs": [
-                "https://t.me/Flash_Deals_Flipkart_Amazon",
+                get_telegram_channel_link(),
                 "https://chat.whatsapp.com/GspHsCGTRm29orUszbuvh3?s=cl&p=a&mlu=4&ilr=4&iam=2"
             ]
         }
@@ -1564,7 +1566,7 @@ def render_product_page_html(
         <span class="badge-status online">● AI Deal Radar Active</span>
       </div>
       <div class="header-right">
-        <a href="https://t.me/Flash_Deals_Flipkart_Amazon" target="_blank" rel="noopener noreferrer" class="btn btn-telegram btn-sm">
+        <a href="{get_telegram_channel_link()}" target="_blank" rel="noopener noreferrer" class="btn btn-telegram btn-sm">
           <span>📢 Join Telegram</span>
         </a>
         <a href="https://chat.whatsapp.com/GspHsCGTRm29orUszbuvh3?s=cl&p=a&mlu=4&ilr=4&iam=2" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm" title="Join WhatsApp Deals">
@@ -1754,7 +1756,7 @@ def render_product_page_html(
           <p class="footer-tagline">24/7 AI-Powered Deal Radar & Amazon Price Error Discovery Engine.</p>
         </div>
         <div class="footer-links">
-          <a href="https://t.me/Flash_Deals_Flipkart_Amazon" target="_blank" rel="noopener noreferrer" class="footer-link">📢 Telegram Channel</a>
+          <a href="{get_telegram_channel_link()}" target="_blank" rel="noopener noreferrer" class="footer-link">📢 Telegram Channel</a>
           <a href="https://chat.whatsapp.com/GspHsCGTRm29orUszbuvh3?s=cl&p=a&mlu=4&ilr=4&iam=2" target="_blank" rel="noopener noreferrer" class="footer-link">💬 WhatsApp Deals</a>
           <a href="/deals.html" class="footer-link">🔥 Deals</a>
           <a href="/electronics.html" class="footer-link">⚡ Electronics</a>

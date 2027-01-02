@@ -38,7 +38,7 @@ def resolve_telegram_url() -> str:
     """
     Resolve the real Telegram group/channel URL dynamically.
     Checks env vars first, then queries Telegram Bot API getChat/exportChatInviteLink,
-    falls back to verified @Flash_Deals_Flipkart_Amazon channel.
+    falls back to the configured default channel in dealbot/telegram_config.py.
     """
     direct_env = (
         os.getenv("TELEGRAM_CHANNEL_URL")
@@ -81,7 +81,8 @@ def resolve_telegram_url() -> str:
     if chat_id and chat_id.startswith("@"):
         return f"https://t.me/{chat_id.lstrip('@')}"
 
-    return "https://t.me/Flash_Deals_Flipkart_Amazon"
+    from dealbot.telegram_config import get_telegram_channel_link
+    return get_telegram_channel_link()
 
 
 def sync_telegram_deals_from_dealdash(root_dir: Optional[Path] = None, timeout: float = 6.0) -> int:
