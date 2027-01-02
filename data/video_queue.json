@@ -1,29 +1,29 @@
 [
   {
-    "asin": "B0DPB199LR",
-    "title": "Wakefit Shapesense Orthopedic Classic Mattress",
-    "brand": "Wakefit",
+    "asin": "B0DZ2XKDCB",
+    "title": "Amazon Basics Leather Organiser Transparent",
+    "brand": "Amazon Basics",
     "has_real_title": true,
-    "category": "Electronics & Audio",
-    "mrp": 8357,
+    "category": "Fashion & Footwear",
+    "mrp": 579,
     "mrp_verified": false,
-    "live_price": 8357,
+    "live_price": 579,
     "coupon_discount": 0,
-    "effective_price": 8357,
+    "effective_price": 579,
     "discount_pct": 0.0,
     "savings_inr": 0,
     "sighting_count": 1,
     "tracked_days": 1,
     "price_context": "normal",
-    "commission_rate": 0.005,
-    "expected_commission": 41.79,
+    "commission_rate": 0.015,
+    "expected_commission": 8.69,
     "epc_score": 0.0,
-    "rating": 4.4,
-    "image_url": "https://m.media-amazon.com/images/I/91wxHEnm4JL._SL1500_.jpg",
-    "base_affiliate_url": "https://www.amazon.in/dp/B0DPB199LR?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
+    "rating": 4.3,
+    "image_url": "https://m.media-amazon.com/images/I/81fNtaFkn+L._SL1500_.jpg",
+    "base_affiliate_url": "https://www.amazon.in/dp/B0DZ2XKDCB?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
     "video_eligible": true,
-    "price_verified_at_epoch": 1798890091,
-    "updated_at": "2027-01-02T11:41:43Z"
+    "price_verified_at_epoch": 1798891127,
+    "updated_at": "2027-01-02T11:59:14Z"
   },
   {
     "asin": "B0CHX24XGQ",
@@ -49,7 +49,7 @@
     "base_affiliate_url": "https://www.amazon.in/dp/B0CHX24XGQ?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
     "video_eligible": true,
     "price_verified_at_epoch": 0,
-    "updated_at": "2027-01-02T11:41:43Z"
+    "updated_at": "2027-01-02T11:59:14Z"
   },
   {
     "asin": "B0BN8H1L7K",
@@ -75,6 +75,6 @@
     "base_affiliate_url": "https://www.amazon.in/dp/B0BN8H1L7K?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
     "video_eligible": true,
     "price_verified_at_epoch": 0,
-    "updated_at": "2027-01-02T11:41:43Z"
+    "updated_at": "2027-01-02T11:59:14Z"
   }
 ]
