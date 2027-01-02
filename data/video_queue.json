@@ -1,31 +1,5 @@
 [
   {
-    "asin": "B0DZ2XKDCB",
-    "title": "Amazon Basics Leather Organiser Transparent",
-    "brand": "Amazon Basics",
-    "has_real_title": true,
-    "category": "Fashion & Footwear",
-    "mrp": 579,
-    "mrp_verified": false,
-    "live_price": 579,
-    "coupon_discount": 0,
-    "effective_price": 579,
-    "discount_pct": 0.0,
-    "savings_inr": 0,
-    "sighting_count": 1,
-    "tracked_days": 1,
-    "price_context": "normal",
-    "commission_rate": 0.015,
-    "expected_commission": 8.69,
-    "epc_score": 0.0,
-    "rating": 4.3,
-    "image_url": "https://m.media-amazon.com/images/I/81fNtaFkn+L._SL1500_.jpg",
-    "base_affiliate_url": "https://www.amazon.in/dp/B0DZ2XKDCB?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
-    "video_eligible": true,
-    "price_verified_at_epoch": 1798901339,
-    "updated_at": "2027-01-02T14:49:19Z"
-  },
-  {
     "asin": "B0CHX24XGQ",
     "title": "Acer Nitro V Gaming Laptop 13th Gen Intel Core i5 (RTX 4050 6GB Graphics, 144Hz)",
     "brand": "Acer",
@@ -49,7 +23,7 @@
     "base_affiliate_url": "https://www.amazon.in/dp/B0CHX24XGQ?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
     "video_eligible": true,
     "price_verified_at_epoch": 0,
-    "updated_at": "2027-01-02T14:49:19Z"
+    "updated_at": "2027-01-02T15:54:28Z"
   },
   {
     "asin": "B0BN8H1L7K",
@@ -75,6 +49,32 @@
     "base_affiliate_url": "https://www.amazon.in/dp/B0BN8H1L7K?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
     "video_eligible": true,
     "price_verified_at_epoch": 0,
-    "updated_at": "2027-01-02T14:49:19Z"
+    "updated_at": "2027-01-02T15:54:28Z"
+  },
+  {
+    "asin": "B0CYQ4M4N4",
+    "title": "HP 15s 12th Gen Intel Core i5 15.6 inch FHD Laptop (16GB RAM, 512GB SSD)",
+    "brand": "HP",
+    "has_real_title": true,
+    "category": "Laptops & Computing",
+    "mrp": 68233,
+    "mrp_verified": true,
+    "live_price": 49990,
+    "coupon_discount": 0,
+    "effective_price": 49990,
+    "discount_pct": 27.0,
+    "savings_inr": 18243.0,
+    "sighting_count": 1,
+    "tracked_days": 1,
+    "price_context": "normal",
+    "commission_rate": 0.005,
+    "expected_commission": 249.95,
+    "epc_score": 65.97,
+    "rating": 4.2,
+    "image_url": "https://m.media-amazon.com/images/P/B0CYQ4M4N4.jpg",
+    "base_affiliate_url": "https://www.amazon.in/dp/B0CYQ4M4N4?tag=dammaiprasad-21&linkCode=ll1&ascsubtag=bb-video",
+    "video_eligible": true,
+    "price_verified_at_epoch": 0,
+    "updated_at": "2027-01-02T15:54:28Z"
   }
 ]
